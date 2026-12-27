@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><title>Тести тренажера</title>
 <style>body{font:16px/1.5 system-ui;margin:24px;max-width:800px}.bad{color:#b00020}.ok{color:#0a6b45}</style></head>
 <body><h1 id="sum">Тести…</h1><ul id="out"></ul>
-<script src="../data/verbs.js"></script><script src="../data/words.js"></script><script src="../js/config.js"></script><script src="../js/core.js"></script>
+<script src="../data/verbs.js"></script><script src="../data/words.js"></script><script src="../audio/index.js"></script><script src="../js/config.js"></script><script src="../js/core.js"></script>
 <script>
 const C = Core, results = [];
 function test(name, fn) { try { fn(); results.push([name, '']); } catch (e) { results.push([name, e.message]); } }
@@ -95,6 +95,19 @@ test('Власне дієслово: перевірка полів', () => {
   const b = { verb: 'sich gewöhnen', prep: 'an', case: 'Akk', translation: 'звикати' };
   eq(C.cleanVerb(b).error, ''); ok(C.cleanVerb({ ...b, verb: '' }).error); ok(C.cleanVerb({ ...b, case: 'Gen' }).error);
   ok(C.cleanVerb({ ...b, gap: 'ohne Lücke', answer: 'an das' }).error); ok(C.cleanVerb({ ...b, gap: 'Er ___ x', answer: 'auf das' }).error);
+});
+test('Назва MP3 – FNV-1a, як у tools/audio.py', () => { eq([C.audioName(''), C.audioName('a'), C.audioName('foobar')], ['811c9dc5', 'e40c292c', 'bf9cf968']); });
+test('Кожне слово й речення озвучено, зайвих файлів немає', () => {
+  const need = new Set();
+  VERBS.forEach(v => { need.add(v.verb); C.sentences(v).forEach(s => need.add(s.text)); v.examples.forEach(e => need.add(C.plain(e.de))); });
+  WORDS.forEach(w => { need.add(w.word); need.add(C.plain(w.example.de)); });
+  const have = new Set(AUDIO.names), names = new Set([...need].map(C.audioName));
+  eq([...need].filter(t => !have.has(C.audioName(t))), [], 'немає звуку (запустіть tools/audio.py):'); eq(AUDIO.names.filter(n => !names.has(n)), []);
+});
+test('Речення на слух: відповідь збігається з прийменником', () => {
+  eq(VERBS.filter(v => C.sentences(v).length < 2).map(v => v.id), []);
+  VERBS.forEach(v => C.sentences(v).forEach(s => ok(C.expand(s.answer).split(' ')[0] === v.prep, `${v.id}: ${s.answer}`)));
+  eq(C.sentences({ examples: [{ de: 'Ich warte [auf den] Bus.', uk: 'x' }, { de: 'Ohne Klammern.' }] }), [{ a: 'Ich warte ', b: ' Bus.', answer: 'auf den', uk: 'x', text: 'Ich warte auf den Bus.' }]);
 });
 test('Пошкоджений прогрес відкидається', () => { eq(C.cleanProgress({ box: 9, due: D, started: D }), null); eq(C.cleanProgress(null), null); });
 test('Новіший запис виграє, формат часу не важливий', () => {

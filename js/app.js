@@ -1,7 +1,7 @@
 // Екрани та події. Розмітка будується рядками; усе введене людиною проходить через esc().
 (function () {
   'use strict';
-  const C = window.Core, Store = window.Store, Sync = window.Sync;
+  const C = window.Core, Store = window.Store, Sync = window.Sync, Sound = window.Sound;
   const root = document.getElementById('app'), toastBox = document.getElementById('toast');
   const USER_KEY = 'dmp:user', KNOWN_KEY = 'dmp:known';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -42,6 +42,7 @@
     cards: '<rect x="4" y="9" width="19" height="21" rx="4"/><path d="M11 4h15a4 4 0 0 1 4 4v16"/>',
     choice: '<circle cx="9" cy="17" r="6"/><circle class="f" cx="25" cy="17" r="7"/>',
     gaps: '<path d="M3 24h7M24 24h7M14 28h6M17 7v21M13 7h8"/>',
+    ears: '<path d="M5 21v-4a12 12 0 0 1 24 0v4"/><rect x="4" y="19" width="6" height="10" rx="3"/><rect x="24" y="19" width="6" height="10" rx="3"/>',
     mistakes: '<path d="M28 17a11 11 0 1 1-3.500-8M26 3v7h-7"/>',
     words: '<path d="M5 6h24v17H16l-7 6v-6H5z"/><path d="M12 12h10M12 17h6"/>'
   };
@@ -68,7 +69,10 @@
 
   // ---------- спільні шматки ----------
   const tag = v => `<span class="tag ${v.case.toLowerCase()}">${esc(v.prep)} ${v.case}</span>`;
-  const example = (e, kase, small) => `<p class="ex${kase === 'Dat' ? ' d' : ''}${small ? ' s' : ''}" lang="de">${esc(e.de).replace(/\[([^\]]+)\]/g, '<mark>$1</mark>')}${e.uk ? `<span lang="uk">${esc(e.uk)}</span>` : ''}</p>`;
+  const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>';
+  // Кнопки озвучення. Якщо вимовити нічим (власне слово, немає німецького голосу), кнопок немає.
+  const say = (text, big) => (Sound.can(text) ? `<div class="say${big ? ' big' : ''}" lang="uk"><button type="button" data-act="say" data-t="${esc(text)}" aria-label="Послухати">${SPEAKER}</button><button type="button" data-act="say" data-slow="1" data-t="${esc(text)}">Повільніше</button></div>` : '');
+  const example = (e, kase, small) => `<div class="ex${kase === 'Dat' ? ' d' : ''}${small ? ' s' : ''}" lang="de">${esc(e.de).replace(/\[([^\]]+)\]/g, '<mark>$1</mark>')}${e.uk ? `<span lang="uk">${esc(e.uk)}</span>` : ''}${say(C.plain(e.de))}</div>`;
   function verbSlab(v) {
     const m = v.verb.match(/^sich\s+(.+)$/i), w = m ? m[1] : v.verb;
     return `<div class="verb${w.length > 13 ? ' long' : ''}" lang="de">${m ? '<small>sich</small>' : ''}${esc(w)}</div>`;
@@ -125,8 +129,8 @@
         ${n ? `${balls(p)}<button class="btn" data-act="train" data-mode="mix">Почати тренування</button>`
           : '<p class="lead" style="margin:14px 0 20px">Нові дієслова з’являться завтра. Можна потренуватися ще, коробки від цього не зміняться.</p><button class="btn" data-act="train" data-mode="mix">Потренуватися ще</button>'}</div>
         <div class="sheet hasnav"><div class="modes">
-        ${[['cards', 'Картки'], ['choice', 'Вибір'], ['gaps', 'Пропуски'], ['mistakes', `Мої помилки: ${bad}`]].map(([m, t]) =>
-          `<button class="mode" data-act="train" data-mode="${m}"><svg viewBox="0 0 34 34" aria-hidden="true">${ICON[m]}</svg>${t}</button>`).join('')}
+        ${[['cards', 'Картки'], ['choice', 'Вибір'], ['gaps', 'Пропуски'], ['ears', 'На слух'], ['mistakes', `Мої помилки: ${bad}`]].map(([m, t]) =>
+          `<button class="mode${m === 'mistakes' ? ' wide' : ''}" data-act="train" data-mode="${m}"><svg viewBox="0 0 34 34" aria-hidden="true">${ICON[m]}</svg>${t}</button>`).join('')}
         <button class="mode wide" data-act="go" data-to="words"><svg viewBox="0 0 34 34" aria-hidden="true">${ICON.words}</svg><div>Нові слова<span>Квіз B1–B2, ${wn ? `${wn} на сьогодні` : 'на сьогодні все'}</span></div></button>
         </div></div>${nav('today')}`;
     },
@@ -138,7 +142,7 @@
         return `<li><button class="rowbtn" data-act="topic" data-topic="${id}" aria-pressed="${s.wordTopic === id}"><span>${esc(name)}</span><span class="muted">${started} з ${list.length}</span></button></li>`;
       };
       return `<div class="stage"><h1 tabindex="-1" style="margin-top:14px">Нові слова</h1><p style="margin-top:6px">${n ? `${nWords(n)} на сьогодні` : 'На сьогодні все. Можна потренуватися ще.'}</p>
-        ${n ? balls(p) : '<div style="height:20px"></div>'}<button class="btn" data-act="train" data-mode="quiz">${n ? 'Почати квіз' : 'Потренуватися ще'}</button></div>
+        ${n ? balls(p) : '<div style="height:20px"></div>'}<button class="btn" data-act="train" data-mode="quiz">${n ? 'Почати квіз' : 'Потренуватися ще'}</button><button class="btn soft" data-act="train" data-mode="quizears">Квіз на слух</button></div>
         <div class="sheet hasnav"><div class="opts c" style="margin-top:0">${['B1', 'B2'].map(l => `<button class="opt" data-act="level" data-level="${l}" aria-pressed="${s.wordLevels.includes(l)}">${l}</button>`).join('')}</div>
         <ul class="rows pick">${row('all', 'Усі теми')}${Object.entries(window.WORD_TOPICS).map(([id, t]) => row(id, t)).join('')}${customOf('word').length ? row('mine', 'Мої слова') : ''}</ul>
         <div class="two gap"><button class="btn quiet" data-act="go" data-to="wordform">Додати слово</button><button class="btn quiet" data-act="go" data-to="bulk">Додати списком</button></div>
@@ -177,6 +181,7 @@
         ${select('Тема', 'theme', s.theme, [['system', 'Як у системі'], ['light', 'Світла'], ['dark', 'Темна']]).replace('<select', '<select data-set="theme"')}
         <h2>Прогрес у файлі</h2><div class="two"><button class="btn quiet" data-act="export">Зберегти</button><button class="btn quiet" data-act="import">Відновити</button></div><input type="file" id="file" accept=".json,application/json" hidden>
         <p class="muted small gap">Записи з файлу замінять поточні. Те, чого у файлі немає, залишиться.</p>
+        ${Sound.canSave() ? `<h2>Озвучення без інтернету</h2><p class="muted small" id="audiostate" role="status">Прослухане зберігається саме. Можна завантажити все одразу: ${String(window.AUDIO.mb).replace('.', ',')} МБ.</p><button class="btn quiet gap" style="margin-bottom:24px" data-act="saveaudio">Завантажити все</button>` : ''}
         <button class="btn quiet push" data-act="syncnow">Синхронізувати зараз</button><button class="btn quiet gap" data-act="go" data-to="newpass">Змінити пароль</button><button class="btn link" data-act="signout">Вийти</button></div>${nav('profile')}`;
     },
 
@@ -216,7 +221,7 @@
       return `<div class="stage"><h1 tabindex="-1" style="margin-top:14px">Готово</h1><p class="lead" style="margin:8px 0 14px">${r} з ${n} правильно з першого разу</p>
         <div class="balls${n > 24 ? ' many' : ''}" aria-hidden="true">${'<i></i>'.repeat(r)}${'<i class="n"></i>'.repeat(n - r)}</div></div>
         <div class="sheet">${session.failed.length ? `<h2 style="margin-top:0">Варто повторити</h2><ul class="rows">${session.failed.map(i => `<li><div><b lang="de">${esc(i.verb || i.word)}</b><span class="muted small">${esc(i.translation)}</span></div>${isVerb(i) ? tag(i) : ''}</li>`).join('')}</ul>` : '<p class="lead">Жодної помилки.</p>'}
-        <button class="btn push" data-act="go" data-to="${session.mode === 'quiz' ? 'words' : 'today'}">Завершити</button>${session.failed.length && session.mode !== 'mistakes' ? '<button class="btn quiet" data-act="train" data-mode="mistakes">Повторити помилки</button>' : ''}</div>`;
+        <button class="btn push" data-act="go" data-to="${isQuiz(session.mode) ? 'words' : 'today'}">Завершити</button>${session.failed.length && session.mode !== 'mistakes' ? '<button class="btn quiet" data-act="train" data-mode="mistakes">Повторити помилки</button>' : ''}</div>`;
     },
     nomistakes: () => `<div class="stage">${pic('?')}<h1 tabindex="-1">Помилок немає</h1></div><div class="sheet hasnav"><p class="lead">Коли ви помилитеся, слово з’явиться тут і чекатиме на повторення.</p><button class="btn push" data-act="go" data-to="today">Назад</button></div>${nav('today')}`
   };
@@ -233,7 +238,7 @@
     const all = verbs(), list = all.filter(v => found(v.verb, v.translation, `${v.verb} ${v.prep}`));
     const count = {}; all.forEach(v => { count[v.verb] = (count[v.verb] || 0) + 1; });
     const row = v => `<details><summary>${pic(v.prep, true)}<div><b lang="de">${esc(v.verb)}</b><span class="muted small">${esc(v.translation)}</span></div>${tag(v)}</summary>
-      <div class="in">${v.examples.map(e => example(e, v.case, true)).join('')}<p class="muted small">Рівень ${v.level}. ${esc(C.explainCase(v))}${v.note ? ' ' + esc(v.note) : ''}</p>${own('verb', v)}</div></details>`;
+      <div class="in">${say(v.verb)}${v.examples.map(e => example(e, v.case, true)).join('')}<p class="muted small">Рівень ${v.level}. ${esc(C.explainCase(v))}${v.note ? ' ' + esc(v.note) : ''}</p>${own('verb', v)}</div></details>`;
     const group = (t, l) => (l.length ? `<h2>${t}</h2>${l.map(row).join('')}` : '');
     const mine = list.filter(v => v.custom), twins = list.filter(v => !v.custom && count[v.verb] > 1).sort((a, b) => a.verb.localeCompare(b.verb, 'de'));
     return group('Різні прийменники', twins) + group('Мої дієслова', mine) + group('Один прийменник', list.filter(v => !v.custom && count[v.verb] === 1)) || '<p class="muted gap">Нічого не знайдено. Спробуйте інше слово або додайте власне.</p>';
@@ -241,7 +246,7 @@
   function wordList() {
     const list = words().filter(w => found(w.word, w.translation));
     return list.map(w => `<details><summary><div><b lang="de">${esc(w.word)}</b><span class="muted small">${esc(w.translation)}</span></div><span class="muted small">${w.level || ''}</span></summary>
-      <div class="in">${w.example && w.example.de ? example(w.example, '', true) : ''}${w.plural ? `<p class="muted small">Множина: ${esc(w.plural)}</p>` : ''}${own('word', w)}</div></details>`).join('') || '<p class="muted gap">Нічого не знайдено. Спробуйте інше слово або додайте власне.</p>';
+      <div class="in">${say(w.word)}${w.example && w.example.de ? example(w.example, '', true) : ''}${w.plural ? `<p class="muted small">Множина: ${esc(w.plural)}</p>` : ''}${own('word', w)}</div></details>`).join('') || '<p class="muted gap">Нічого не знайдено. Спробуйте інше слово або додайте власне.</p>';
   }
   const statusText = () => ({
     synced: 'Усі зміни синхронізовано', syncing: 'Синхронізація…', pending: 'Є зміни, які ще не надіслано',
@@ -251,22 +256,24 @@
   }[syncStatus]);
 
   // ---------- тренування ----------
+  const isQuiz = mode => mode === 'quiz' || mode === 'quizears';
+  const heard = v => C.sentences(v).filter(s => Sound.can(s.text));
   function startTraining(mode) {
-    const pr = progress();
+    const pr = progress(), usable = i => (mode === 'ears' ? heard(i).length > 0 : mode !== 'quizears' || Sound.can(i.word));
     let items, practice = false;
     if (mode === 'mistakes') items = missed();
     else {
-      const quiz = mode === 'quiz', p = quiz ? wordPlan() : verbPlan();
-      items = p.due.concat(p.fresh);
+      const quiz = isQuiz(mode), p = quiz ? wordPlan() : verbPlan();
+      items = p.due.concat(p.fresh).filter(usable);
       if (!items.length) {   // денну порцію зроблено: 10 найслабших із уже початих
         practice = true;
-        const pool = quiz ? chosenWords() : verbs(), begun = pool.filter(i => pr[i.id]);
+        const pool = quiz ? chosenWords() : verbs(), begun = pool.filter(i => pr[i.id] && usable(i));
         items = C.shuffle(begun).sort((a, b) => pr[a.id].box - pr[b.id].box).slice(0, 10);
       }
     }
     if (!items.length) {
       if (mode === 'mistakes') return go('nomistakes');
-      return toast(mode === 'quiz' ? 'Для цього вибору слів немає. Змініть рівень, тему або денну кількість.' : 'Ще немає початих слів. Збільште кількість нових слів у профілі.');
+      return toast(isQuiz(mode) ? 'Для цього вибору слів немає. Змініть рівень, тему або денну кількість.' : 'Ще немає початих слів. Збільште кількість нових слів у профілі.');
     }
     session = { mode, practice, queue: items.map(i => i.id), i: 0, total: items.length, right: 0, failed: [], task: null };
     nextTask(); go('train');
@@ -279,13 +286,17 @@
     while (s.i < s.queue.length && !(item = findItem(s.queue[s.i]))) s.i++;   // слово могли видалити на іншому пристрої
     if (!item) { s.task = null; return; }
     const p = progress()[item.id];
-    let type = { cards: 'card', choice: 'choice', gaps: 'gap', quiz: 'quiz' }[s.mode];
+    let type = { cards: 'card', choice: 'choice', gaps: 'gap', ears: 'ears', quiz: 'quiz', quizears: 'quiz' }[s.mode];
     if (!type) type = !isVerb(item) ? 'quiz' : s.mode === 'mistakes' ? 'choice' : !p ? 'card' : p.box <= 2 ? 'choice' : 'gap';
     if (type === 'gap' && !item.gap) type = 'choice';
+    if (type === 'ears' && !heard(item).length) type = item.gap ? 'gap' : 'choice';   // запис щойно змінили
     const t = { item, type, done: false, ok: null, pick: {} };
+    if (type === 'gap') t.sent = C.sentences(item)[0];
+    if (type === 'ears') { t.sent = C.shuffle(heard(item))[0]; t.say = t.sent.text; }
     if (type === 'choice') t.preps = C.prepOptions(item, verbs());
     if (type === 'quiz') {
-      t.reverse = !!p && Math.random() < 0.5;
+      if (s.mode === 'quizears' && Sound.can(item.word)) t.say = item.word;
+      t.reverse = !t.say && !!p && Math.random() < 0.5;
       t.options = C.wordOptions(item, words(), t.reverse ? 'word' : 'translation');
     }
     s.task = t;
@@ -306,30 +317,34 @@
 
   function trainScreen() {
     const s = session, t = s.task, v = t.item, open = t.done || t.type === 'card' && t.shown;
-    const head = `<div class="top"><button class="close" data-act="go" data-to="${s.mode === 'quiz' ? 'words' : 'today'}" aria-label="Завершити тренування">${X}</button><div class="bar"><i style="width:${Math.round(100 * (s.i + (t.done ? 1 : 0)) / s.queue.length)}%"></i></div>${s.i + 1} з ${s.queue.length}</div>`;
+    const head = `<div class="top"><button class="close" data-act="go" data-to="${isQuiz(s.mode) ? 'words' : 'today'}" aria-label="Завершити тренування">${X}</button><div class="bar"><i style="width:${Math.round(100 * (s.i + (t.done ? 1 : 0)) / s.queue.length)}%"></i></div>${s.i + 1} з ${s.queue.length}</div>`;
     const kase = open && t.type !== 'quiz' ? ` go ${v.case.toLowerCase()}` : '';
     const next = '<button class="btn push" data-act="next">Далі</button>';
     const good = '<b>Правильно</b>';
 
     if (t.type === 'quiz') {
       const right = t.reverse ? v.word : v.translation;
-      return `<div class="stage">${head}<p style="margin-top:44px">${t.reverse ? 'Як це німецькою?' : 'Що це означає?'}</p><h1 tabindex="-1" style="margin:6px 0 26px" lang="${t.reverse ? 'uk' : 'de'}">${esc(t.reverse ? v.translation : v.word)}</h1></div>
+      if (t.say && !t.done) {
+        return `<div class="stage">${head}<h1 tabindex="-1" class="ask">Що ви чуєте?</h1>${say(t.say, true)}</div>
+          <div class="sheet"><div class="ans" lang="uk">${t.options.map((o, i) => `<button class="opt" data-act="quiz" data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`;
+      }
+      return `<div class="stage">${head}<p style="margin-top:44px">${t.reverse ? 'Як це німецькою?' : 'Що це означає?'}</p><h1 tabindex="-1" style="margin:6px 0 ${t.reverse && !t.done ? 26 : 10}px" lang="${t.reverse ? 'uk' : 'de'}">${esc(t.reverse ? v.translation : v.word)}</h1>${!t.reverse || t.done ? say(v.word) : ''}</div>
         <div class="sheet"><div class="ans" lang="${t.reverse ? 'de' : 'uk'}">${t.options.map((o, i) => `<button class="opt${t.done ? (o === right ? ' right' : o === t.pick.o ? ' wrong' : '') : ''}" data-act="quiz" data-i="${i}"${t.done ? ' disabled' : ''}>${esc(o)}</button>`).join('')}</div>
         ${t.done ? `<div class="note ${t.ok ? 'ok' : 'bad'}" role="status">${t.ok ? good : `<b>Правильна відповідь: ${esc(right)}</b><p>${esc(v.word)} – ${esc(v.translation)}.${wrongMeaning(t)}</p>`}</div>${v.example && v.example.de ? example(v.example, '') : ''}${v.plural ? `<p class="muted small">Множина: ${esc(v.plural)}</p>` : ''}${next}` : ''}</div>`;
     }
 
     const note = v.note ? ' ' + v.note : '';
-    if (t.type === 'gap') {
-      const [a, b] = v.gap.split('___');
+    if (t.type === 'gap' || t.type === 'ears') {
+      const ears = t.type === 'ears', { a, b, answer, uk } = t.sent, about = t.sent.gap ? v : Object.assign({}, v, { hint: '' });   // іменник-підказка стосується лише речення з пропуском
       const input = n => `<input name="${n}" lang="de" aria-label="${n === 'p' ? 'Прийменник' : 'Артикль'}" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(t.pick[n] || '')}"${t.done ? ' readonly' : ''}>`;
-      const full = `${esc(a)}<mark>${esc(v.answer)}</mark>${esc(b)}`;
-      return `<form data-form="gap" style="display:contents"><div class="stage${kase}">${head}${pic(open ? v.prep : '?')}<p class="sentence" lang="de">${esc(a)}${input('p')} ${input('a')}${esc(b)}</p></div>
-        <div class="sheet"><p class="lead">${esc(v.gapUk)}</p><p class="muted" style="margin:8px 0 18px"><span lang="de">${esc(v.verb)}</span>: ${esc(v.translation)}${v.hint ? `<br>Поставте в потрібну форму: <b lang="de">${esc(v.hint)}</b>${v.gender === 'pl' ? ' (множина)' : ''}` : ''}</p>
-        ${t.done ? `<div class="note ${t.ok ? 'ok' : 'bad'}" role="status">${t.ok ? `${good}<p>${esc(C.explainGap(v))}</p>` : `<b>Правильна відповідь: ${esc(v.answer)}</b><p>${esc(C.explainGap(v, t.pick.all) + note)}</p>`}</div><p class="ex${v.case === 'Dat' ? ' d' : ''}" lang="de">${full}</p>${next}`
-          : `<p class="muted small">Злиту форму, наприклад am або zum, впишіть у перше поле.</p>${errorBox()}<button class="btn push">Перевірити</button>`}</div></form>`;
+      const full = `${esc(a)}<mark>${esc(answer)}</mark>${esc(b)}`;
+      return `<form data-form="gap" style="display:contents"><div class="stage${kase}">${head}${ears && !t.done ? `<h1 tabindex="-1" class="ask">Що ви чуєте?</h1>${say(t.say, true)}` : pic(open ? v.prep : '?')}<p class="sentence${ears && !t.done && !t.text ? ' mid' : ''}" lang="de">${ears && !open && !t.text ? `… ${input('p')} ${input('a')} …` : `${esc(a)}${input('p')} ${input('a')}${esc(b)}`}</p></div>
+        <div class="sheet">${ears && !t.done ? `<p class="lead">Впишіть прийменник і артикль.</p><p class="muted small" style="margin:8px 0">Артикля може не бути. Злиту форму, наприклад am або zum, впишіть у перше поле.</p>${t.text ? '' : '<button type="button" class="btn link left" data-act="showtext">Показати речення</button>'}${errorBox()}<button class="btn push">Перевірити</button></div></form>` : `<p class="lead">${esc(uk)}</p><p class="muted" style="margin:8px 0 18px"><span lang="de">${esc(v.verb)}</span>: ${esc(v.translation)}${about.hint ? `<br>Поставте в потрібну форму: <b lang="de">${esc(v.hint)}</b>${v.gender === 'pl' ? ' (множина)' : ''}` : ''}</p>
+        ${t.done ? `<div class="note ${t.ok ? 'ok' : 'bad'}" role="status">${t.ok ? `${good}<p>${esc(C.explainGap(about))}</p>` : `<b>Правильна відповідь: ${esc(answer)}</b><p>${esc(C.explainGap(about, t.pick.all) + note)}</p>`}</div><div class="ex${v.case === 'Dat' ? ' d' : ''}" lang="de">${full}${say(t.sent.text)}</div>${next}`
+          : `<p class="muted small">Злиту форму, наприклад am або zum, впишіть у перше поле.</p>${errorBox()}<button class="btn push">Перевірити</button>`}</div></form>`}`;
     }
 
-    const stage = `<div class="stage${kase}">${head}${pic(open ? v.prep : '?')}<h1 tabindex="-1" class="sr">${esc(v.verb)}</h1>${joint(v, open)}<p class="mean">${esc(v.translation)}</p></div>`;
+    const stage = `<div class="stage${kase}">${head}${pic(open ? v.prep : '?')}<h1 tabindex="-1" class="sr">${esc(v.verb)}</h1>${joint(v, open)}<p class="mean">${esc(v.translation)}</p>${say(v.verb)}</div>`;
     if (t.type === 'card') {
       return `${stage}<div class="sheet">${open ? `${v.examples.map(e => example(e, v.case)).join('')}<p class="muted">${esc(C.explainCase(v) + note)}</p><div class="two push"><button class="btn quiet" data-act="know" data-ok="">Не знаю</button><button class="btn" data-act="know" data-ok="1">Знаю</button></div>`
         : '<p class="muted">Пригадайте прийменник і відмінок.</p><button class="btn push" data-act="show">Показати відповідь</button>'}</div>`;
@@ -367,6 +382,8 @@
       scrollTo(0, 0);
       const f = view === 'train' ? $('input:not([readonly])') || $('h1') : $('h1');
       if (f) f.focus({ preventScroll: true });
+      const t = view === 'train' && session.task;
+      if (t && t.say && !t.done) Sound.play(t.say); else Sound.stop();
     }
   }
   // Після відповіді малюємо на місці й ставимо фокус на головну кнопку.
@@ -388,6 +405,19 @@
     },
     check() { const t = session.task; record(t.pick.p === t.item.prep && t.pick.c === t.item.case); reveal(); },
     quiz(d) { const t = session.task; t.pick.o = t.options[d.i]; record(t.pick.o === (t.reverse ? t.item.word : t.item.translation)); reveal(); },
+    say: d => Sound.play(d.t, !!d.slow),
+    showtext() {
+      const t = session.task;
+      t.pick = { p: $('[name=p]').value, a: $('[name=a]').value }; t.text = true;
+      render(false); $('[name=p]').focus({ preventScroll: true });
+    },
+    async saveaudio() {
+      const put = s => { const el = $('#audiostate'); if (el) el.textContent = s; }, b = $('[data-act=saveaudio]');
+      b.disabled = true;
+      try { await Sound.save(p => put(`Завантажено ${p}%`)); put('Усе озвучення збережено на цьому пристрої.'); }
+      catch (e) { console.error(e); put('Завантажено не все: перевірте інтернет і вільне місце, потім спробуйте ще раз.'); }
+      b.disabled = false;
+    },
     next: () => advance(),
     level(d) {
       const cur = settings().wordLevels, next = cur.includes(d.level) ? cur.filter(l => l !== d.level) : cur.concat(d.level).sort();
@@ -453,13 +483,13 @@
       if (t.done) return;
       const all = `${f.p} ${f.a}`.trim();
       if (!all) return showError('Впишіть прийменник і артикль.');
-      if (!f.a.trim() && !f.p.trim().includes(' ') && !C.isContraction(f.p) && t.item.answer.includes(' ')) {
+      if (!f.a.trim() && !f.p.trim().includes(' ') && !C.isContraction(f.p) && t.sent.answer.includes(' ')) {
         const a = $('[name=a]');
         if (document.activeElement !== a) return a.focus();
         return showError('Впишіть ще артикль.');
       }
       t.pick = { p: f.p, a: f.a, all };
-      record(C.checkGap(t.item, all)); reveal();
+      record(C.checkGap(t.type === 'ears' ? { answer: t.sent.answer } : t.item, all)); reveal();   // на слух правильне лише те, що прозвучало
     },
     verb(f) {
       const { value, error } = C.cleanVerb({ verb: f.verb, prep: f.prep, case: f.case, translation: f.translation, level: f.level, gap: f.gap, gapUk: f.gapUk, answer: f.answer,
@@ -533,6 +563,7 @@
   window.App = {
     start(makeClient) {
       Store.onError = () => toast('Не вистачає місця: зміни не збережено на пристрої. Збережіть прогрес у файл.');
+      Sound.onError = () => toast('Не вдалося відтворити. Без інтернету звучить лише збережене озвучення.');
       const problem = Sync.init({
         onUser: enter, onSignedOut: leave,
         onRecovery() { recovery = true; if (user) go('newpass', null, false); },

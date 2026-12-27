@@ -126,6 +126,24 @@
     return parts.join(' ');
   }
 
+  // ---------- озвучення ----------
+  const plain = de => String(de).replace(/[\[\]]/g, '');
+  // Ім'я MP3 – FNV-1a від тексту. Так само рахує tools/audio.py.
+  function audioName(text) {
+    let h = 0x811c9dc5;
+    new TextEncoder().encode(text).forEach(b => { h = Math.imul(h ^ b, 0x01000193) >>> 0; });
+    return h.toString(16).padStart(8, '0');
+  }
+  // Речення, у яких можна сховати прийменник з артиклем: вправа з пропуском і приклади з однією парою дужок.
+  function sentences(v) {
+    const list = v.gap ? [{ a: v.gap.split('___')[0], b: v.gap.split('___')[1], answer: v.answer, uk: v.gapUk, gap: true }] : [];
+    (v.examples || []).forEach(e => {
+      const m = /^([^\[\]]*)\[([^\[\]]+)\]([^\[\]]*)$/.exec(e.de);
+      if (m) list.push({ a: m[1], b: m[3], answer: m[2], uk: e.uk });
+    });
+    return list.map(s => Object.assign(s, { text: s.a + s.answer + s.b }));
+  }
+
   // ---------- варіанти відповідей ----------
   function shuffle(list, rnd = Math.random) {
     const a = list.slice();
@@ -261,7 +279,7 @@
 
   window.Core = {
     INTERVALS, LEARNED_BOX, DEFAULTS, PREPS, CASES, CONTRACTIONS, dayStr, addDays, answer, verbPlan, wordPlan, filterWords, stats,
-    normalize, expand, isContraction, checkGap, articleForm, explainCase, explainGap, shuffle, prepOptions, wordOptions,
+    normalize, expand, isContraction, checkGap, articleForm, explainCase, explainGap, plain, audioName, sentences, shuffle, prepOptions, wordOptions,
     partOfSpeech, cleanVerb, cleanWord, cleanCustom, cleanProgress, cleanSettings, parseWordList, isNewer, keyProblem, loginToEmail, loginName
   };
 })();

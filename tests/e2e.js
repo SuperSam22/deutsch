@@ -16,6 +16,17 @@ const task = () => { const i = VERBS.find(v => v.gap && $('.sentence') ? $('.sen
 
 async function answerOne(ok) {
   if ($('[data-act=show]')) { await click('[data-act=show]'); await click(ok ? '[data-act=know][data-ok="1"]' : '[data-act=know][data-ok=""]'); return 'card'; }
+  const heard = $('.say.big button');   // режими на слух: текст, який звучить, видно лише в кнопці
+  if (heard && $('form[data-form=gap]')) {
+    const s = VERBS.flatMap(v => Core.sentences(v)).find(x => x.text === heard.dataset.t); const [p, a = ''] = s.answer.split(' ');
+    check('ears: речення приховано', !$('.sentence').textContent.includes(s.b.trim()) && !!$('[data-act=showtext]'));
+    if (!ok) { $('[name=p]').value = 'xx'; await click('[data-act=showtext]'); check('ears: підказка показує текст і не стирає введене', $('.sentence').textContent.includes(s.b.trim()) && $('[name=p]').value === 'xx'); }
+    await form('gap', { p: ok ? p : 'xx', a }); check('ears: пояснення ' + s.text, $('.note').classList.contains(ok ? 'ok' : 'bad') && $('.ex mark').textContent === s.answer && !!$('.ex .say')); await click('[data-act=next]'); return 'ears';
+  }
+  if (heard) {
+    const w = WORDS.concat(Object.values(data().custom).map(c => c.data)).find(x => x.word === heard.dataset.t); check('quizears: слово приховано', !$('#app').textContent.includes(w.word));
+    await click($$('[data-act=quiz]').find(b => (b.textContent === w.translation) === ok)); check('quizears: пояснення ' + w.word, $('.note').classList.contains(ok ? 'ok' : 'bad') && h1() === w.word); await click('[data-act=next]'); return 'quizears';
+  }
   if ($('form[data-form=gap]')) {
     const v = task(); const [p, a = ''] = v.answer.split(' ');
     await form('gap', { p: ok ? p : 'xx', a }); check('gap: пояснення ' + v.id, $('.note').classList.contains(ok ? 'ok' : 'bad')); await click('[data-act=next]'); return 'gap';
@@ -42,6 +53,7 @@ export async function run() {
     const boxes = JSON.stringify(Object.values(data().progress).map(p => p.box));
     await click('[data-mode=choice]'); t = await session(); check('вибір: додаткова практика', t.length === 5 && t.every(x => x === 'choice'), t); check('практика не змінила коробок', JSON.stringify(Object.values(data().progress).map(p => p.box)) === boxes);
     await click('[data-to=today]'); await click('[data-mode=gaps]'); t = await session(true); check('пропуски', t.every(x => x === 'gap') && t.length === 6, t);
+    await click('[data-to=today]'); await click('[data-mode=ears]'); t = await session(true); check('на слух', t.length === 6 && t.every(x => x === 'ears'), t);
     await click('[data-to=today]'); const before = $('[data-mode=mistakes]').textContent; await click('[data-mode=mistakes]'); t = await session(); await click('[data-to=today]'); check('мої помилки очищено: ' + before, $('[data-mode=mistakes]').textContent.endsWith('0'));
     await click('[data-mode=mistakes]'); check('порожній список помилок', h1() === 'Помилок немає'); await nav('today');
 
@@ -50,6 +62,7 @@ export async function run() {
     await form('word', { word: 'der Vorschlag', translation: '<b>пропозиція</b>' }); check('слово додано', h1() === 'Нові слова' && Object.keys(data().custom).length === 1);
     await click('[data-to=bulk]'); await form('bulk', { list: 'das Rathaus; ратуша; B1\nbeeindrucken; вражати; B2\nHaus; дім' }); check('список: 2 з 3', $('h2').textContent === 'Розпізнано 2 з 3', $('h2').textContent); await click('[data-act=savebulk]');
     await click('[data-mode=quiz]'); check('власні слова перші в черзі', h1() === 'der Vorschlag', h1()); check('HTML екрановано', !$('.ans b')); t = await session(true); check('квіз: 10 + 1', t.length === 11 && t.every(x => x === 'quiz'), t); await click('[data-to=words]'); check('слова на сьогодні все', $('.stage p').textContent.startsWith('На сьогодні все'));
+    await click('[data-mode=quizears]'); t = await session(true); check('квіз на слух', t.length >= 9 && t.every(x => x === 'quizears'), t); await click('[data-to=words]');
     await click('[data-to=wordlist]'); $('[data-search]').value = 'Rathaus'; $('[data-search]').dispatchEvent(new Event('input', { bubbles: true })); check('пошук слів', $$('details').length === 1);
     window.confirm = () => true; await click('details [data-act=delete]'); check('видалення', Object.values(data().custom).filter(c => c.deleted).length === 1);
 
