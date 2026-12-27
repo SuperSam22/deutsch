@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Макет: тренажер дієслів з прийменниками</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F5FB;--surface:#fff;--ink:#1A2048;--muted:#586083;--line:#D3DAEA;--akk:#2747D9;--on-akk:#fff;--dat:#F5B52A;--on-dat:#1A2048;--ok:#13734F;--ok-bg:#DDF3E9;--bad:#B3263E;--bad-bg:#FBE4E7;--slab:#1A2048;--on-slab:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#151A38;--surface:#20264C;--ink:#EDF0FF;--muted:#A9B1D6;--line:#3A4270;--akk:#8DA2FF;--on-akk:#12173A;--dat:#FFC94D;--on-dat:#1A2048;--ok:#7FDDB5;--ok-bg:#1B4540;--bad:#FF9DAB;--bad-bg:#4C2744;--slab:#EDF0FF;--on-slab:#1A2048;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font:400 16px/1.5 Geologica,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.intro{max-width:1240px;margin:auto;padding:40px 24px 8px;display:flex;gap:24px;justify-content:space-between;align-items:end;flex-wrap:wrap}
+.intro h1{font-size:30px;line-height:1.2;font-weight:600;max-width:20em}
+.intro p{color:var(--muted);max-width:62ch;margin-top:10px}
+.gallery{max-width:1240px;margin:auto;padding:28px 24px 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:44px 28px}
+figure{width:100%;max-width:375px;justify-self:center}
+figcaption{margin-bottom:12px;min-height:74px}
+figcaption b{font-weight:600;display:block}
+figcaption span{color:var(--muted);font-size:14px;line-height:1.45;display:block}
+.phone{height:776px;border:1px solid var(--line);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.view{flex:1;overflow:auto;padding:26px 20px 20px;display:flex;flex-direction:column}
+.view h2{font-size:26px;font-weight:600;line-height:1.2}
+.muted{color:var(--muted)}.small{font-size:14px}.push{margin-top:auto}
+/* стик: дієслово + прийменник. Akk = стрілка, Dat = півколо */
+.joint{display:flex;gap:4px;align-items:stretch;min-height:92px}
+.verb{flex:1;min-width:0;background:var(--slab);color:var(--on-slab);border-radius:16px 4px 4px 16px;padding:12px 16px;display:flex;flex-direction:column;justify-content:center;font-size:27px;line-height:1.1;font-weight:600}
+.verb small{font-size:16px;font-weight:400}
+.piece{min-width:104px;padding:10px 30px 10px 16px;display:flex;flex-direction:column;justify-content:center;font-size:27px;line-height:1.1;font-weight:600}
+.piece small{font-size:14px;font-weight:500;margin-top:4px}
+.akk{background:var(--akk);color:var(--on-akk)}.dat{background:var(--dat);color:var(--on-dat)}
+.piece.akk{clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%)}
+.piece.dat{border-radius:4px 46px 46px 4px}
+.piece.empty{border:2px dashed var(--muted);border-radius:4px 16px 16px 4px;color:var(--muted);align-items:center;padding:10px}
+.tag{display:inline-block;font-size:14px;font-weight:600;line-height:1;padding:7px 18px 7px 10px;white-space:nowrap}
+.tag.akk{clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
+.tag.dat{border-radius:2px 20px 20px 2px;padding-right:14px}
+.btn{display:block;width:100%;min-height:54px;border-radius:14px;background:var(--slab);color:var(--on-slab);font-weight:600;padding:12px 16px}
+.btn.quiet{background:none;border:1.5px solid var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 6px 12px}
+.nav span{text-align:center;font-size:13px;padding:10px 2px;color:var(--muted);border-top:3px solid transparent}
+.nav .on{color:var(--ink);font-weight:600;border-color:var(--ink)}
+.rows{list-style:none;padding:0}
+.rows li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.rows li:last-child{border:0}.rows b{font-weight:600;display:block}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;flex:1}.bar i{display:block;height:100%;background:var(--ink)}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:28px;font-size:14px;color:var(--muted)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 20px}
+.opt{min-height:54px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);font-weight:500;font-size:18px}
+.opt[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.note{border-radius:14px;padding:14px 16px;margin-top:16px}
+.note.ok{background:var(--ok-bg)}.note.bad{background:var(--bad-bg)}
+.note.ok b{color:var(--ok)}.note.bad b{color:var(--bad)}
+.sentence{font-size:25px;line-height:1.75;font-weight:500;margin:10px 0}
+.sentence input{width:78px;height:44px;border:0;border-bottom:3px solid var(--ink);background:var(--surface);text-align:center;border-radius:8px 8px 0 0;font-weight:600}
+.ex{margin-top:18px;font-size:19px;line-height:1.45}.ex mark{background:none;color:inherit;font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+.ex mark.a{text-decoration-color:var(--akk)}.ex mark.d{text-decoration-color:var(--dat)}
+.ex span{display:block;font-size:15px;color:var(--muted)}
+label{display:block;font-size:14px;font-weight:500;margin-top:14px}
+label input,label select{display:block;width:100%;height:48px;margin-top:5px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:0 12px;font-size:16px;font-weight:400}
+.boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:end;height:150px;margin:14px 0 4px}
+.boxes div{text-align:center;font-size:14px;font-weight:600}.boxes i{display:block;background:var(--ink);border-radius:6px 6px 0 0;margin-top:4px}
+.boxl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center;font-size:13px;color:var(--muted);border-top:2px solid var(--ink);padding-top:6px}
+[hidden]{display:none!important}
+@media(max-width:430px){.gallery{grid-template-columns:1fr;padding:20px 8px 48px}.intro{padding:24px 16px 0}.intro h1{font-size:24px}figcaption{min-height:0;padding:0 8px}}
+</style>
+</head>
+<body>
+<header class="intro"><div><h1>Дієслово і прийменник з’єднуються в одну деталь</h1>
+<p>Форма й колір показують відмінок: синя стрілка означає Akkusativ, жовте півколо Dativ. Так само на кожному екрані. Картку, вибір і пропуск можна спробувати.</p></div>
+<button class="btn quiet" id="theme" style="width:auto">Темна тема</button></header>
+<main class="gallery">
+
+<figure><figcaption><b>Сьогодні</b><span>Головний екран: денна порція та чотири режими.</span></figcaption><div class="phone"><div class="view">
+<h2>8 на повторення<br>і 5 нових</h2><p class="muted small" style="margin:6px 0 20px">Перше слово на сьогодні:</p>
+<div class="joint"><div class="verb"><small>sich</small>erinnern</div><div class="piece empty">?</div></div>
+<button class="btn" style="margin:14px 0 18px">Почати тренування</button>
+<ul class="rows"><li><div><b>Картки</b><span class="muted small">Згадати й перевірити себе</span></div></li><li><div><b>Вибір</b><span class="muted small">Прийменник і відмінок</span></div></li><li><div><b>Пропуски</b><span class="muted small">Вписати прийменник і артикль</span></div></li><li><div><b>Мої помилки</b><span class="muted small">Повторити складне</span></div><b>4</b></li></ul>
+</div><div class="nav"><span class="on">Сьогодні</span><span>Дієслова</span><span>Статистика</span><span>Профіль</span></div></div></figure>
+
+<figure><figcaption><b>Картки</b><span>Натисніть «Показати відповідь»: деталь стане на місце.</span></figcaption><div class="phone"><div class="view" id="card">
+<div class="top"><div class="bar"><i style="width:23%"></i></div>3 з 13</div>
+<div class="joint"><div class="verb">warten</div><div class="piece empty q">?</div><div class="piece akk a" hidden>auf<small>Akk</small></div></div>
+<p style="margin-top:14px;font-size:19px">чекати на когось або щось</p>
+<div class="a" hidden><p class="ex">Ich warte <mark class="a">auf den</mark> Bus.<span>Я чекаю на автобус.</span></p><p class="ex">Wir warten <mark class="a">auf eine</mark> Antwort.<span>Ми чекаємо на відповідь.</span></p></div>
+<div class="push"><button class="btn q" id="flip">Показати відповідь</button><div class="two a" hidden><button class="btn quiet back">Не знав</button><button class="btn back">Знав</button></div></div>
+</div></div></figure>
+
+<figure><figcaption><b>Вибір</b><span>Прийменник і відмінок обираються окремо. Правильна відповідь тут: mit і Dativ.</span></figcaption><div class="phone"><div class="view" id="choice">
+<div class="top"><div class="bar"><i style="width:38%"></i></div>5 з 13</div>
+<div class="joint"><div class="verb"><small>sich</small>beschäftigen</div><div class="piece empty slot">?</div></div>
+<p style="margin:12px 0 18px">займатися чимось</p>
+<p class="small muted">Прийменник</p><div class="opts" data-k="p"><button class="opt">an</button><button class="opt">mit</button><button class="opt">über</button><button class="opt">für</button></div>
+<p class="small muted">Відмінок</p><div class="opts" data-k="c"><button class="opt">Akkusativ</button><button class="opt">Dativ</button></div>
+<div class="note" hidden></div><button class="btn push" disabled>Перевірити</button>
+</div></div></figure>
+
+<figure><figcaption><b>Пропуски</b><span>Впишіть auf den. Регістр і зайві пробіли не важливі, а злиті форми (am, zum) приймаються.</span></figcaption><div class="phone"><form class="view" id="gap" autocomplete="off">
+<div class="top"><div class="bar"><i style="width:54%"></i></div>7 з 13</div>
+<p class="muted">warten: чекати</p>
+<p class="sentence">Wir warten <input aria-label="Прийменник"> <input aria-label="Артикль"> nächsten Zug.</p>
+<p class="muted">Ми чекаємо на наступний поїзд.</p><p class="small muted" style="margin-top:18px">der Zug</p>
+<div class="note" hidden></div><button class="btn push">Перевірити</button>
+</form></div></figure>
+
+<figure><figcaption><b>Після помилки</b><span>Ваша відповідь, правильна відповідь і коротке пояснення, чому саме так.</span></figcaption><div class="phone"><div class="view">
+<div class="top"><div class="bar"><i style="width:54%"></i></div>7 з 13</div>
+<div class="joint"><div class="verb">warten</div><div class="piece akk">auf<small>Akk</small></div></div>
+<p class="sentence" style="line-height:1.4;margin-top:20px">Wir warten auf den nächsten Zug.</p>
+<div class="note bad"><b>Ви написали: auf dem</b><p style="margin-top:6px">Прийменник правильний, але warten auf вимагає Akkusativ. Чоловічий рід: der Zug, в Akkusativ den Zug.</p></div>
+<p class="small muted" style="margin-top:14px">Слово повернулося в коробку 1. Побачите його ще раз наприкінці тренування.</p>
+<button class="btn push">Далі</button></div></div></figure>
+
+<figure><figcaption><b>Дієслова</b><span>Пошук, фільтр і пари з різними прийменниками, зібрані разом.</span></figcaption><div class="phone"><div class="view">
+<h2>Дієслова</h2><label>Пошук<input placeholder="Дієслово або переклад"></label>
+<p style="font-weight:600;margin-top:20px">Різні прийменники</p>
+<ul class="rows"><li><div><b>sich freuen</b><span class="muted small">радіти тому, що буде</span></div><span class="tag akk">auf Akk</span></li><li><div><b>sich freuen</b><span class="muted small">радіти тому, що є</span></div><span class="tag akk">über Akk</span></li><li><div><b>bestehen</b><span class="muted small">наполягати на</span></div><span class="tag dat">auf Dat</span></li><li><div><b>bestehen</b><span class="muted small">складатися з</span></div><span class="tag dat">aus Dat</span></li><li><div><b>leiden</b><span class="muted small">хворіти на</span></div><span class="tag dat">an Dat</span></li><li><div><b>leiden</b><span class="muted small">страждати від</span></div><span class="tag dat">unter Dat</span></li></ul>
+<button class="btn quiet push">Додати дієслово</button></div><div class="nav"><span>Сьогодні</span><span class="on">Дієслова</span><span>Статистика</span><span>Профіль</span></div></div></figure>
+
+<figure><figcaption><b>Нове дієслово</b><span>Власні слова тренуються нарівні з готовими.</span></figcaption><div class="phone"><div class="view">
+<h2>Нове дієслово</h2><label>Дієслово<input value="sich gewöhnen"></label>
+<div class="two"><label>Прийменник<input value="an"></label><label>Відмінок<select><option>Akkusativ</option><option>Dativ</option></select></label></div>
+<div class="two"><label>Переклад<input value="звикати до"></label><label>Рівень<select><option>B1</option><option>B2</option></select></label></div>
+<label>Приклад 1<input value="Ich gewöhne mich an das Klima."></label><label>Переклад прикладу<input value="Я звикаю до клімату."></label>
+<p class="small muted" style="margin:14px 0">Нижче: другий приклад, речення з пропуском і відповідь.</p>
+<button class="btn push">Зберегти дієслово</button></div></div></figure>
+
+<figure><figcaption><b>Статистика</b><span>Де зараз слова і що дається найважче.</span></figcaption><div class="phone"><div class="view">
+<h2>Вивчено 9 з 53</h2><p class="muted">На сьогодні залишилося 13.</p>
+<p style="font-weight:600;margin-top:22px">Слова в коробках</p>
+<div class="boxes"><div>12<i style="height:120px"></i></div><div>8<i style="height:80px"></i></div><div>7<i style="height:70px"></i></div><div>6<i style="height:60px"></i></div><div>9<i style="height:90px"></i></div></div><div class="boxl"><span>1 день</span><span>2 дні</span><span>4 дні</span><span>8 днів</span><span>16 днів</span></div>
+<p style="font-weight:600;margin-top:24px">Найважчі</p><ul class="rows"><li><div><b>teilnehmen</b><span class="muted small">5 помилок</span></div><span class="tag dat">an Dat</span></li><li><div><b>sich erinnern</b><span class="muted small">4 помилки</span></div><span class="tag akk">an Akk</span></li><li><div><b>leiden</b><span class="muted small">3 помилки</span></div><span class="tag dat">unter Dat</span></li></ul>
+</div><div class="nav"><span>Сьогодні</span><span>Дієслова</span><span class="on">Статистика</span><span>Профіль</span></div></div></figure>
+
+<figure><figcaption><b>Профіль і вхід</b><span>Без входу все працює, прогрес лишається на цьому пристрої.</span></figcaption><div class="phone"><div class="view">
+<h2>Увійдіть, щоб мати прогрес на всіх пристроях</h2><label>Електронна пошта<input type="email" placeholder="name@example.com"></label><label>Пароль<input type="password"></label>
+<button class="btn" style="margin:18px 0 10px">Увійти</button><button class="btn quiet">Створити акаунт</button>
+<ul class="rows" style="margin-top:20px"><li><span>Нових слів на день</span><b>5</b></li><li><span>Тема</span><b>Як у системі</b></li><li><span>Зберегти прогрес у файл</span></li><li><span>Відновити з файлу</span></li></ul>
+</div><div class="nav"><span>Сьогодні</span><span>Дієслова</span><span>Статистика</span><span class="on">Профіль</span></div></div></figure>
+</main>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
+function theme(d){root.dataset.theme=d?'dark':'light';$('#theme').textContent=d?'Світла тема':'Темна тема'}
+theme(matchMedia('(prefers-color-scheme:dark)').matches);$('#theme').onclick=()=>theme(root.dataset.theme!=='dark');
+const show=v=>{$$('#card .q').forEach(e=>e.hidden=v);$$('#card .a').forEach(e=>e.hidden=!v)};
+$('#flip').onclick=()=>show(true);$$('.back').forEach(b=>b.onclick=()=>show(false));
+function note(box,ok,t,p){const n=$('.note',box);n.hidden=false;n.className='note '+(ok?'ok':'bad');n.innerHTML='<b></b><p></p>';n.children[0].textContent=t;n.children[1].textContent=p}
+const ch=$('#choice'),pick={},go=$('.btn',ch);
+$$('.opts',ch).forEach(g=>$$('.opt',g).forEach(b=>{b.setAttribute('aria-pressed',false);b.onclick=()=>{$$('.opt',g).forEach(x=>x.setAttribute('aria-pressed',x===b));pick[g.dataset.k]=b.textContent;go.disabled=!(pick.p&&pick.c)}}));
+go.onclick=()=>{const ok=pick.p==='mit'&&pick.c==='Dativ',s=$('.slot',ch);s.className='piece dat slot';s.innerHTML='mit<small>Dat</small>';note(ch,ok,ok?'Правильно':'Правильна відповідь: mit + Dativ','Після mit завжди Dativ.')};
+$('#gap').onsubmit=e=>{e.preventDefault();const v=$$('input',e.target).map(i=>i.value.trim().toLowerCase()).join(' '),ok=v==='auf den';note(e.target,ok,ok?'Правильно':'Правильна відповідь: auf den','warten auf + Akkusativ: der Zug, den Zug.')};
+</script>
+</body></html>

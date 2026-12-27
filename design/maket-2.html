@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Макет 2: тренажер дієслів з прийменниками</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--page:#E9EDF8;--field:#EFF2FB;--ink:#161B45;--muted:#565E85;--line:#D5DBEE;--stage:#D6DEFA;--akk:#2747D9;--on-akk:#fff;--dat:#FFC23C;--on-dat:#161B45;--ok:#0E6E4A;--ok-bg:#D8F3E6;--bad:#AE1F39;--bad-bg:#FCE2E6;--slab:#161B45;--on-slab:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#171C40;--page:#0F1331;--field:#242B5A;--ink:#EEF1FF;--muted:#AEB6DC;--line:#3B4479;--stage:#2C3570;--ok:#83E0B9;--ok-bg:#1B4743;--bad:#FFA3B0;--bad-bg:#50284A;--slab:#EEF1FF;--on-slab:#161B45;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font:400 16px/1.5 Geologica,"Segoe UI",system-ui,sans-serif;background:var(--page);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.intro{max-width:1240px;margin:auto;padding:40px 24px 0;display:flex;gap:24px;justify-content:space-between;align-items:end;flex-wrap:wrap}
+.intro h1{font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.02em}.intro p{color:var(--muted);max-width:64ch;margin-top:10px}
+.gallery{max-width:1240px;margin:auto;padding:32px 24px 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:44px 28px}
+figure{width:100%;max-width:375px;justify-self:center}figcaption{margin-bottom:12px;min-height:72px}
+figcaption b{font-weight:600;display:block}figcaption span{color:var(--muted);font-size:14px;line-height:1.45;display:block}
+.phone{height:812px;border-radius:40px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);position:relative}
+/* сцена: нейтральна під час запитання, кольору відмінка після відповіді */
+.stage{position:relative;isolation:isolate;background:var(--stage);padding:24px 20px 50px;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:circle(0 at 80% 70%)}
+.stage.akk::before{background:var(--akk)}.stage.dat::before{background:var(--dat)}
+.stage.akk,.stage.dat{--slab:#161B45;--on-slab:#fff}
+.stage.akk{color:var(--on-akk)}.stage.dat{color:var(--on-dat)}
+.stage.akk::before,.stage.dat::before{clip-path:circle(150% at 80% 70%);transition:clip-path .55s cubic-bezier(.2,.8,.2,1)}
+.sheet{flex:1;min-height:0;overflow:auto;background:var(--bg);border-radius:30px 30px 0 0;margin-top:-30px;padding:24px 20px 20px;display:flex;flex-direction:column;z-index:1}
+.nonav{padding-bottom:24px}.hasnav{padding-bottom:98px}
+h2{font-size:32px;font-weight:600;line-height:1.1;letter-spacing:-.025em}
+.muted{color:var(--muted)}.small{font-size:14px}.push{margin-top:auto!important}
+.top{display:flex;align-items:center;gap:12px;font-size:14px}
+.bar{height:8px;border-radius:8px;flex:1;background:color-mix(in srgb,currentColor 20%,transparent)}.bar i{display:block;height:100%;border-radius:8px;background:currentColor}
+.pic{display:block;width:176px;height:132px;margin:8px auto 12px}
+.pic .b{fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.pic .ball{fill:currentColor}
+.pic .q{fill:none;stroke:currentColor;stroke-width:3;stroke-dasharray:5 5}
+.joint{display:flex;gap:4px;min-height:86px}
+.verb{flex:1;min-width:0;background:var(--slab);color:var(--on-slab);border-radius:22px 5px 5px 22px;padding:12px 18px;display:flex;flex-direction:column;justify-content:center;font-size:27px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.verb small{font-size:16px;font-weight:400;letter-spacing:0}
+.piece{min-width:108px;padding:10px 32px 10px 16px;display:flex;flex-direction:column;justify-content:center;font-size:27px;line-height:1.1;font-weight:600;background:#fff;color:#161B45}
+.piece small{font-size:14px;font-weight:500;margin-top:4px}
+.akk .piece{clip-path:polygon(0 0,calc(100% - 24px) 0,100% 50%,calc(100% - 24px) 100%,0 100%);color:#2747D9}
+.dat .piece{border-radius:5px 43px 43px 5px}
+.piece.empty{background:none;border:2.5px dashed currentColor;border-radius:5px 22px 22px 5px;color:inherit;align-items:center;padding:10px}
+.mean{margin-top:12px;font-size:18px}
+.tag{font-size:14px;font-weight:600;line-height:1;padding:9px 20px 9px 12px;white-space:nowrap}
+.tag.akk{background:var(--akk);color:var(--on-akk);clip-path:polygon(0 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,0 100%);border-radius:8px 0 0 8px}
+.tag.dat{background:var(--dat);color:var(--on-dat);border-radius:8px 20px 20px 8px;padding-right:15px}
+.btn{display:block;width:100%;min-height:58px;flex:none;border-radius:20px;background:var(--slab);color:var(--on-slab);font-weight:600;padding:12px 16px}
+.btn.quiet{background:var(--field);color:var(--ink)}.btn.link{background:none;color:var(--ink);font-weight:500;min-height:48px;text-decoration:underline;text-underline-offset:4px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 16px}.opts.c{grid-template-columns:1fr 1fr}
+.opt{min-height:54px;border-radius:16px;background:var(--field);font-weight:600;font-size:18px}
+.opt[aria-pressed=true]{background:var(--slab);color:var(--on-slab)}
+.note{border-radius:18px;padding:13px 16px;margin-bottom:12px}.note.ok{background:var(--ok-bg)}.note.bad{background:var(--bad-bg)}
+.note.ok b{color:var(--ok)}.note.bad b{color:var(--bad)}
+.sentence{font-size:26px;line-height:1.75;font-weight:600;letter-spacing:-.015em}
+.sentence input{width:80px;height:46px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);text-align:center;font-weight:600}
+.ex{font-size:20px;line-height:1.4;font-weight:500;margin-bottom:16px}.ex mark{background:var(--akk);color:var(--on-akk);border-radius:7px;padding:1px 7px}.ex span{display:block;font-size:15px;font-weight:400;color:var(--muted);margin-top:3px}
+label{display:block;font-size:14px;font-weight:500;margin-top:12px}
+label input,label select{display:block;width:100%;height:52px;margin-top:5px;border:1.5px solid var(--line);border-radius:16px;background:var(--field);padding:0 14px;font-size:16px;font-weight:400}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{background:var(--field);border-radius:24px;padding:14px 16px;text-align:left;min-height:116px;display:flex;flex-direction:column;justify-content:space-between;font-weight:600}
+.mode svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.mode .f{fill:currentColor;stroke:none}
+.balls{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 6px}.balls i{width:26px;height:26px;border-radius:50%;background:currentColor}.balls i.n{background:none;border:3px solid currentColor}
+.key{font-size:14px;display:flex;gap:18px;margin-bottom:20px}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;background:currentColor;margin-right:6px}.key i.n{background:none;border:2px solid currentColor}
+.boxes{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:22px}.boxes div{text-align:center;font-size:13px}
+.boxes p{height:112px;border:3px solid currentColor;border-top:0;border-radius:0 0 14px 14px;padding:6px;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;gap:4px;margin:4px 0 6px}
+.boxes p i{width:calc((100% - 8px)/3);aspect-ratio:1;border-radius:50%;background:currentColor}.boxes .done i{background:var(--dat)}.boxes b{font-size:17px}
+.rows{list-style:none;padding:0}.rows li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;min-height:52px}.rows b{font-weight:600;display:block;line-height:1.3}
+.nav{position:absolute;left:20px;right:20px;bottom:18px;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);background:var(--slab);color:var(--on-slab);border-radius:26px;padding:6px}
+.nav span{display:grid;justify-items:center;gap:1px;padding:7px 0 6px;font-size:12px;border-radius:20px}.nav .on{background:var(--on-slab);color:var(--slab);font-weight:600}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.go .ball{animation:fly .6s cubic-bezier(.3,1.5,.5,1) both}.go .piece{animation:dock .4s cubic-bezier(.2,.9,.3,1.2) both}}
+@keyframes fly{from{transform:translate(38px,-34px)}}@keyframes dock{from{translate:46px 0}}
+@media(prefers-reduced-motion:reduce){.stage::before{transition:none!important}}
+@media(max-width:430px){.gallery{grid-template-columns:1fr;padding:20px 0 40px}.intro{padding:24px 16px 0}.intro h1{font-size:26px}figcaption{min-height:0;padding:0 16px}}
+</style>
+</head>
+<body>
+<header class="intro"><div><h1>Екран забарвлюється у відмінок</h1>
+<p>Після відповіді синє тло і стрілка означають Akkusativ, жовте тло і півколо Dativ. Кожне слово тут кулька: на схемі вона показує прийменник, у статистиці лежить у своїй коробці.</p></div>
+<button class="btn" id="theme" style="width:auto">Темна тема</button></header>
+<main class="gallery">
+
+<figure><figcaption><b>1. Реєстрація</b><span>Перше, що бачить нова людина. Завдання закриті, доки немає акаунта.</span></figcaption><div class="phone">
+<div class="stage dat"><svg class="pic" data-p="mit"></svg><h2>Вивчіть, який прийменник іде з дієсловом</h2></div>
+<div class="sheet nonav"><label style="margin-top:0">Електронна пошта<input type="email" placeholder="name@example.com"></label><label>Пароль<input type="password"></label><p class="small muted" style="margin-top:6px">Щонайменше 8 символів</p>
+<button class="btn push">Створити акаунт</button><button class="btn link">Уже маю акаунт</button></div></div></figure>
+
+<figure><figcaption><b>2. Підтвердження пошти</b><span>Лист із посиланням, після нього відкриваються завдання.</span></figcaption><div class="phone">
+<div class="stage"><svg class="pic" data-p="aus"></svg><h2>Перевірте пошту</h2></div>
+<div class="sheet nonav"><p style="font-size:18px">Ми надіслали посилання на name@example.com. Відкрийте його, щоб підтвердити акаунт.</p><p class="muted" style="margin-top:14px">Листа немає? Подивіться в папці «Спам».</p>
+<button class="btn push">Пошту підтверджено</button><button class="btn link">Надіслати ще раз</button></div></div></figure>
+
+<figure><figcaption><b>3. Вхід</b><span>Для другого пристрою. Далі тренажер пам’ятає вас і працює без інтернету.</span></figcaption><div class="phone">
+<div class="stage akk"><svg class="pic" data-p="auf"></svg><h2>З поверненням</h2></div>
+<div class="sheet nonav"><label style="margin-top:0">Електронна пошта<input type="email" placeholder="name@example.com"></label><label>Пароль<input type="password"></label><button class="btn link" style="width:auto;align-self:start;padding:0">Забули пароль?</button>
+<button class="btn push">Увійти</button><button class="btn link">Створити акаунт</button></div></div></figure>
+
+<figure><figcaption><b>4. Сьогодні</b><span>Кожна кулька – одне слово денної порції.</span></figcaption><div class="phone">
+<div class="stage"><h2 style="margin-top:14px">Сьогодні<br>13 слів</h2><div class="balls" id="today"></div><div class="key"><span><i></i>8 повторити</span><span><i class="n"></i>5 нових</span></div><button class="btn">Почати тренування</button></div>
+<div class="sheet hasnav"><div class="modes">
+<button class="mode"><svg viewBox="0 0 34 34"><rect x="4" y="9" width="19" height="21" rx="4"/><path d="M11 4h15a4 4 0 0 1 4 4v16"/></svg>Картки</button>
+<button class="mode"><svg viewBox="0 0 34 34"><circle cx="9" cy="17" r="6"/><circle class="f" cx="25" cy="17" r="7"/></svg>Вибір</button>
+<button class="mode"><svg viewBox="0 0 34 34"><path d="M3 24h7M24 24h7M14 28h6M17 7v21M13 7h8"/></svg>Пропуски</button>
+<button class="mode"><svg viewBox="0 0 34 34"><path d="M28 17a11 11 0 1 1-3.500-8M26 3v7h-7"/></svg>Мої помилки: 4</button></div></div><div class="nav" data-on="0"></div></div></figure>
+
+<figure><figcaption><b>5. Картки</b><span>Натисніть «Показати відповідь».</span></figcaption><div class="phone" id="card">
+<div class="stage"><div class="top"><div class="bar"><i style="width:23%"></i></div>3 з 13</div><svg class="pic" data-p="?"></svg><div class="joint"><div class="verb">warten</div><div class="piece empty">?</div></div><p class="mean">чекати на когось або щось</p></div>
+<div class="sheet nonav"><div class="a" hidden><p class="ex">Ich warte <mark>auf den</mark> Bus.<span>Я чекаю на автобус.</span></p><p class="ex">Wir warten <mark>auf eine</mark> Antwort.<span>Ми чекаємо на відповідь.</span></p></div><p class="muted q">Пригадайте прийменник і відмінок.</p>
+<button class="btn push q">Показати відповідь</button><div class="two a push" hidden><button class="btn quiet back">Не знаю</button><button class="btn back">Знаю</button></div></div></div></figure>
+
+<figure><figcaption><b>6. Вибір</b><span>Правильна відповідь: mit і Dativ. Спробуйте і правильну, і хибну.</span></figcaption><div class="phone" id="choice">
+<div class="stage"><div class="top"><div class="bar"><i style="width:38%"></i></div>5 з 13</div><svg class="pic" data-p="?"></svg><div class="joint"><div class="verb"><small>sich</small>beschäftigen</div><div class="piece empty">?</div></div><p class="mean">займатися чимось</p></div>
+<div class="sheet nonav"><p class="small muted">Прийменник</p><div class="opts" data-k="p"><button class="opt">an</button><button class="opt">mit</button><button class="opt">über</button><button class="opt">für</button></div>
+<p class="small muted">Відмінок</p><div class="opts c" data-k="c"><button class="opt">Akkusativ</button><button class="opt">Dativ</button></div><div class="note" hidden></div><button class="btn push" disabled>Перевірити</button></div></div></figure>
+
+<figure><figcaption><b>7. Пропуски</b><span>Впишіть auf і den.</span></figcaption><form class="phone" id="gap" autocomplete="off">
+<div class="stage"><div class="top"><div class="bar"><i style="width:54%"></i></div>7 з 13</div><svg class="pic" data-p="?"></svg><p class="sentence">Wir warten <input aria-label="Прийменник"> <input aria-label="Артикль"> nächsten Zug.</p></div>
+<div class="sheet nonav"><p style="font-size:18px">Ми чекаємо на наступний поїзд.</p><p class="muted" style="margin:8px 0 18px">warten: чекати<br>der Zug: поїзд</p><div class="note" hidden></div><button class="btn push">Перевірити</button></div></form></figure>
+
+<figure><figcaption><b>8. Після помилки</b><span>Правильна відповідь і коротке пояснення.</span></figcaption><div class="phone">
+<div class="stage akk"><div class="top"><div class="bar"><i style="width:54%"></i></div>7 з 13</div><svg class="pic" data-p="auf"></svg><div class="joint"><div class="verb">warten</div><div class="piece">auf<small>Akk</small></div></div></div>
+<div class="sheet nonav"><p class="ex">Wir warten <mark>auf den</mark> nächsten Zug.</p><div class="note bad"><b>Ви написали: auf dem</b><p style="margin-top:4px">Прийменник правильний, але warten auf вимагає Akkusativ. Чоловічий рід: der Zug, в Akkusativ den Zug.</p></div><p class="small muted">Слово повернулося в коробку 1. Побачите його ще раз наприкінці тренування.</p><button class="btn push">Далі</button></div></div></figure>
+
+<figure><figcaption><b>9. Статистика</b><span>Слова-кульки переходять від першої коробки до п’ятої.</span></figcaption><div class="phone">
+<div class="stage"><h2 style="margin-top:14px">Вивчено 9 з 53</h2><p style="margin-top:6px">На сьогодні залишилося 13</p><div class="boxes" id="boxes"></div></div>
+<div class="sheet hasnav"><p style="font-weight:600;font-size:20px">Найважчі</p><ul class="rows"><li><div><b>teilnehmen</b><span class="muted small">5 помилок</span></div><span class="tag dat">an Dat</span></li><li><div><b>sich erinnern</b><span class="muted small">4 помилки</span></div><span class="tag akk">an Akk</span></li><li><div><b>leiden</b><span class="muted small">3 помилки</span></div><span class="tag dat">unter Dat</span></li></ul></div><div class="nav" data-on="2"></div></div></figure>
+
+<figure><figcaption><b>10. Дієслова</b><span>Пари з різними прийменниками стоять поруч, схема показує різницю.</span></figcaption><div class="phone">
+<div class="sheet hasnav" style="margin:0;border-radius:0;padding-top:36px"><h2>Дієслова</h2><label>Пошук<input placeholder="Дієслово або переклад"></label><p style="font-weight:600;margin:18px 0 2px">Різні прийменники</p>
+<ul class="rows" id="pairs"></ul><button class="btn quiet push">Додати дієслово</button></div><div class="nav" data-on="1"></div></div></figure>
+
+<figure><figcaption><b>11. Нове дієслово</b><span>Власні слова тренуються нарівні з готовими.</span></figcaption><div class="phone">
+<div class="sheet nonav" style="margin:0;border-radius:0;padding-top:36px"><h2>Нове дієслово</h2><label>Дієслово<input value="sich gewöhnen"></label><div class="two"><label>Прийменник<input value="an"></label><label>Відмінок<select><option>Akkusativ</option><option>Dativ</option></select></label></div><div class="two"><label>Переклад<input value="звикати до"></label><label>Рівень<select><option>B1</option><option>B2</option></select></label></div><label>Приклад 1<input value="Ich gewöhne mich an das Klima."></label><label>Переклад прикладу<input value="Я звикаю до клімату."></label><p class="small muted" style="margin:14px 0">Нижче: другий приклад, речення з пропуском і відповідь.</p><button class="btn push">Зберегти дієслово</button></div></div></figure>
+
+<figure><figcaption><b>12. Профіль</b><span>Акаунт, налаштування й копія прогресу у файлі.</span></figcaption><div class="phone">
+<div class="stage"><h2 style="margin-top:14px">Профіль</h2><p style="margin-top:6px">name@example.com</p><p class="small" style="margin-top:14px">Усі зміни синхронізовано</p></div>
+<div class="sheet hasnav"><ul class="rows"><li><span>Нових слів на день</span><b>5</b></li><li><span>Тема</span><b>Як у системі</b></li><li><span>Зберегти прогрес у файл</span></li><li><span>Відновити з файлу</span></li></ul><button class="btn quiet push">Вийти</button></div><div class="nav" data-on="3"></div></div></figure>
+</main>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
+const box='<rect class="b" x="33" y="45" width="54" height="36" rx="7"/>',ball=(x,y)=>`<circle class="ball" cx="${x}" cy="${y}" r="12"/>`;
+const P={'?':box+'<circle class="q" cx="60" cy="24" r="12"/>',auf:box+ball(60,30),'über':'<rect class="b" x="33" y="57" width="54" height="24" rx="7"/>'+ball(60,20),
+unter:'<path class="b" d="M22 34H98M33 34V81M87 34V81"/>'+ball(60,69),an:'<rect class="b" x="52" y="33" width="50" height="48" rx="7"/>'+ball(37,69),
+aus:'<path class="b" d="M66 33H29V81H66"/>'+ball(88,57),mit:'<circle class="b" cx="45" cy="57" r="14"/>'+ball(74,57)};
+const draw=(s,p)=>{s.setAttribute('viewBox','0 0 120 90');s.setAttribute('aria-hidden','true');s.innerHTML=P[p]};
+const I=['<path d="M4 11l8-7 8 7v9H4z"/>','<path d="M5 6h14M5 12h14M5 18h9"/>','<path d="M5 20v-6M12 20V5M19 20v-9"/>','<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>'];
+$$('.nav').forEach(n=>n.innerHTML=['Сьогодні','Дієслова','Статистика','Профіль'].map((t,i)=>`<span class="${i==n.dataset.on?'on':''}"><svg viewBox="0 0 24 24">${I[i]}</svg>${t}</span>`).join(''));
+$('#today').innerHTML='<i></i>'.repeat(8)+'<i class="n"></i>'.repeat(5);
+$('#boxes').innerHTML=[[12,'1 день'],[8,'2 дні'],[7,'4 дні'],[6,'8 днів'],[9,'16 днів']].map(([n,t],i)=>`<div><b>${n}</b><p class="${i==4?'done':''}">${'<i></i>'.repeat(n)}</p>${t}</div>`).join('');
+$('#pairs').innerHTML=[['sich freuen','радіти тому, що буде','auf','akk'],['sich freuen','радіти тому, що є','über','akk'],['bestehen','наполягати на','auf','dat'],['bestehen','складатися з','aus','dat'],['leiden','хворіти на','an','dat'],['leiden','страждати від','unter','dat']].map(([v,t,p,c])=>`<li style="padding:6px 0"><svg data-p="${p}" class="pic" style="width:48px;height:36px;margin:0"></svg><div style="flex:1"><b>${v}</b><span class="muted small">${t}</span></div><span class="tag ${c}">${p} ${c=='akk'?'Akk':'Dat'}</span></li>`).join('');
+$$('svg[data-p]').forEach(s=>draw(s,s.dataset.p));
+function theme(d){root.dataset.theme=d?'dark':'light';$('#theme').textContent=d?'Світла тема':'Темна тема'}
+theme(matchMedia('(prefers-color-scheme:dark)').matches);$('#theme').onclick=()=>theme(root.dataset.theme!=='dark');
+function reveal(b,p,c){const s=$('.stage',b);s.className='stage go '+c;draw($('.pic',s),p);const x=$('.piece',s);if(x){x.className='piece';x.innerHTML=p+`<small>${c=='akk'?'Akk':'Dat'}</small>`}}
+function reset(b){const s=$('.stage',b);s.className='stage';draw($('.pic',s),'?');const x=$('.piece',s);if(x){x.className='piece empty';x.textContent='?'}}
+const cd=$('#card'),show=v=>{$$('.q:not(circle)',cd).forEach(e=>e.hidden=v);$$('.a',cd).forEach(e=>e.hidden=!v);v?reveal(cd,'auf','akk'):reset(cd)};
+$('button.q',cd).onclick=()=>show(true);$$('.back').forEach(b=>b.onclick=()=>show(false));
+function note(b,ok,t,p){const n=$('.note',b);n.hidden=false;n.className='note '+(ok?'ok':'bad');n.innerHTML='<b></b><p></p>';n.children[0].textContent=t;n.children[1].textContent=p}
+const ch=$('#choice'),pick={},go=$('.btn',ch);
+$$('.opts',ch).forEach(g=>$$('.opt',g).forEach(b=>{b.setAttribute('aria-pressed',false);b.onclick=()=>{$$('.opt',g).forEach(x=>x.setAttribute('aria-pressed',x===b));pick[g.dataset.k]=b.textContent;go.disabled=!(pick.p&&pick.c);$('.note',ch).hidden=true;reset(ch)}}));
+go.onclick=()=>{const ok=pick.p=='mit'&&pick.c=='Dativ';reveal(ch,'mit','dat');note(ch,ok,ok?'Правильно':'Правильна відповідь: mit + Dativ','Після mit завжди Dativ.')};
+$('#gap').onsubmit=e=>{e.preventDefault();const g=e.target,ok=$$('input',g).map(i=>i.value.trim().toLowerCase()).join(' ')=='auf den';reveal(g,'auf','akk');note(g,ok,ok?'Правильно':'Правильна відповідь: auf den','warten auf + Akkusativ: der Zug, den Zug.')};
+</script>
+</body></html>

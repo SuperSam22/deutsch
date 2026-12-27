@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head><meta charset="utf-8"><title>Тести тренажера</title>
+<style>body{font:16px/1.5 system-ui;margin:24px;max-width:800px}.bad{color:#b00020}.ok{color:#0a6b45}</style></head>
+<body><h1 id="sum">Тести…</h1><ul id="out"></ul>
+<script src="../data/verbs.js"></script><script src="../data/words.js"></script><script src="../js/config.js"></script><script src="../js/core.js"></script>
+<script>
+const C = Core, results = [];
+function test(name, fn) { try { fn(); results.push([name, '']); } catch (e) { results.push([name, e.message]); } }
+function eq(a, b, m = '') { const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error(`${m} отримано ${x}, очікувано ${y}`); }
+const ok = (v, m) => { if (!v) throw new Error(m || 'хибне твердження'); };
+
+// ---------- дані: граматика ----------
+const AKK = /^(den|die|das|mich|dich|ihn|sie|uns|euch|diese[ns]?|(m|d|s|k)?ein(en|e)?|(ihr|unser)(en|e)?|eure?n?)$/;
+const DAT = /^(dem|der|den|mir|dir|ihm|ihr|ihnen|uns|euch|diese[mrn]|(m|d|s|k)?eine[mrn]|(ihr|unser|eur)e[mrn])$/;
+test('53 картки, 50 різних дієслів, унікальні id', () => {
+  eq(VERBS.length, 53); eq(new Set(VERBS.map(v => v.verb)).size, 50);
+  eq(new Set(VERBS.concat(WORDS).map(v => v.id)).size, VERBS.length + WORDS.length);
+});
+test('Пари з різними прийменниками', () => {
+  const p = v => VERBS.filter(x => x.verb === v).map(x => `${x.prep} ${x.case}`);
+  eq(p('sich freuen'), ['auf Akk', 'über Akk']); eq(p('bestehen'), ['auf Dat', 'aus Dat']); eq(p('leiden'), ['an Dat', 'unter Dat']);
+});
+VERBS.forEach(v => test(`Дієслово ${v.verb} ${v.prep}`, () => {
+  eq(C.cleanVerb(v).error, ''); ok(C.PREPS.includes(v.prep), 'невідомий прийменник');
+  if (['aus', 'bei', 'mit', 'nach', 'von', 'zu'].includes(v.prep)) eq(v.case, 'Dat');
+  if (['für', 'gegen', 'um', 'über'].includes(v.prep)) eq(v.case, 'Akk');
+  eq(v.examples.length, 2);
+  v.examples.forEach(e => {
+    const m = e.de.match(/\[([^\]]+)\]/); ok(m && e.uk, 'немає [дужок] або перекладу: ' + e.de);
+    const [prep, art] = C.expand(m[1]).split(' ');
+    eq(prep, v.prep, e.de); if (art) ok((v.case === 'Akk' ? AKK : DAT).test(art), `«${art}» не ${v.case}: ${e.de}`);
+  });
+  ok(v.gapUk && v.hint && v.gender, 'неповне речення з пропуском');
+  eq(v.answer, `${v.prep} ${C.articleForm(v.hint.split(' ')[0], v.gender, v.case)}`, 'артикль');
+  ok(C.checkGap(v, v.answer)); ok(!C.checkGap(v, v.prep + ' xx'));
+}));
+test('100 слів: по 10 на рівень у кожній темі, усе заповнено', () => {
+  eq(WORDS.length, 100);
+  Object.keys(WORD_TOPICS).forEach(t => ['B1', 'B2'].forEach(l => eq(WORDS.filter(w => w.topic === t && w.level === l).length, 10, t + l)));
+  eq(new Set(WORDS.map(w => w.word)).size, 100); eq(new Set(WORDS.map(w => w.translation)).size, 100);
+  WORDS.forEach(w => { eq(C.cleanWord(w, WORD_TOPICS).error, '', w.word); ok(w.example.de && w.example.uk, w.word); if (w.plural) ok(w.plural.startsWith('die '), w.word); });
+});
+
+// ---------- Лейтнер ----------
+const D = '2026-12-30';
+test('Дати через межу року', () => eq(C.addDays(D, 4), '2027-01-03'));
+test('Нове слово: правильно → коробка 2, помилка → коробка 1', () => {
+  const a = C.answer(undefined, true, D), b = C.answer(undefined, false, D);
+  eq([a.box, a.due, a.missed], [2, '2027-01-01', false]); eq([b.box, b.due, b.missed, b.wrong], [1, '2026-12-31', true, 1]);
+});
+test('Шлях до коробки 5 з інтервалами 1, 2, 4, 8, 16', () => {
+  let p, day = D; const seen = [];
+  for (let i = 0; i < 5; i++) { p = C.answer(p, true, day); seen.push([p.box, Math.round((new Date(p.due) - new Date(day)) / 864e5)]); day = p.due; }
+  eq(seen, [[2, 2], [3, 4], [4, 8], [5, 16], [5, 16]]);
+});
+test('Повтор того самого дня не піднімає коробку і не стирає помилку', () => {
+  const p = C.answer(C.answer(undefined, false, D), true, D); eq([p.box, p.missed, p.right], [1, true, 1]);
+  eq(C.answer(p, true, D, true).missed, false); eq(C.answer(p, true, '2026-12-31').missed, false);
+});
+test('Помилка з коробки 5 повертає в 1', () => eq(C.answer({ box: 5, due: D, started: D, right: 9, wrong: 0 }, false, D).box, 1));
+test('Денна порція дієслів: усі повторення + 5 нових мінус початі сьогодні', () => {
+  const pr = {}; VERBS.slice(0, 3).forEach(v => { pr[v.id] = { box: 1, due: D, started: '2026-12-01' }; }); pr[VERBS[3].id] = { box: 2, due: '2027-01-01', started: D };
+  const p = C.verbPlan(VERBS, pr, D, 5); eq([p.due.length, p.fresh.length], [3, 4]);
+});
+test('Денна порція слів: 10 разом із повтореннями', () => {
+  const pr = {}; WORDS.slice(0, 4).forEach(v => { pr[v.id] = { box: 1, due: D, started: '2026-12-01', last: '2026-12-01' }; });
+  let p = C.wordPlan(WORDS, WORDS, pr, D, 10); eq([p.due.length, p.fresh.length], [4, 6]);
+  pr[WORDS[0].id].last = D; pr[WORDS[0].id].due = '2026-12-31';
+  p = C.wordPlan(WORDS, WORDS, pr, D, 10); eq([p.due.length, p.fresh.length], [3, 6]);
+});
+
+// ---------- відповіді ----------
+const V = id => VERBS.find(v => v.id === id);
+test('Пропуск: регістр, пробіли, злиті форми, інші правильні відповіді', () => {
+  ok(C.checkGap(V('warten-auf'), '  Auf   DEN ')); ok(!C.checkGap(V('warten-auf'), 'auf dem'));
+  ok(C.checkGap(V('teilnehmen-an'), 'am')); ok(C.checkGap(V('gehoeren-zu'), 'zur')); ok(!C.checkGap(V('gehoeren-zu'), 'zum'));
+  ok(C.checkGap(V('sich-freuen-ueber'), 'ueber die')); ok(C.checkGap(V('sich-bewerben-um'), 'auf ein'));
+});
+test('Варіанти прийменника: 4 різні, без інших правильних', () => {
+  for (let k = 0; k < 40; k++) VERBS.forEach(v => { const o = C.prepOptions(v, VERBS); eq(new Set(o).size, 4); ok(o.includes(v.prep)); (v.alt || []).forEach(a => ok(!o.includes(a), v.id + a)); });
+});
+test('Варіанти слова: 4 різні, та сама частина мови', () => {
+  WORDS.forEach(w => ['word', 'translation'].forEach(f => { const o = C.wordOptions(w, WORDS, f); eq(new Set(o).size, 4); ok(o.includes(w[f]));
+    if (f === 'word') o.forEach(x => eq(C.partOfSpeech(x), C.partOfSpeech(w.word), w.word)); }));
+});
+
+// ---------- власні слова, файли, ключі ----------
+test('Список слів: формати, помилки, дублікати', () => {
+  const r = C.parseWordList('die Erfahrung; досвід; B1\nder Vorschlag; пропозиція; b1\n\nbeeindrucken\tвражати\nVorschlag; x\nder vorschlag; y\ndas Ziel; мета; C1\nleer', WORDS);
+  eq(r.map(x => !x.error), [false, true, true, false, false, false, false]); eq(r[1].value.level, 'B1');
+});
+test('Власне дієслово: перевірка полів', () => {
+  const b = { verb: 'sich gewöhnen', prep: 'an', case: 'Akk', translation: 'звикати' };
+  eq(C.cleanVerb(b).error, ''); ok(C.cleanVerb({ ...b, verb: '' }).error); ok(C.cleanVerb({ ...b, case: 'Gen' }).error);
+  ok(C.cleanVerb({ ...b, gap: 'ohne Lücke', answer: 'an das' }).error); ok(C.cleanVerb({ ...b, gap: 'Er ___ x', answer: 'auf das' }).error);
+});
+test('Пошкоджений прогрес відкидається', () => { eq(C.cleanProgress({ box: 9, due: D, started: D }), null); eq(C.cleanProgress(null), null); });
+test('Новіший запис виграє, формат часу не важливий', () => {
+  ok(C.isNewer({ u: '2026-12-27T10:00:01+00:00' }, { u: '2026-12-27T10:00:00.900Z' })); ok(!C.isNewer({ u: '2026-12-27T10:00:00+00:00' }, { u: '2026-12-27T10:00:00.000Z' }));
+});
+test('Секретний ключ розпізнається', () => {
+  const jwt = role => 'eyJ0.' + btoa(JSON.stringify({ role })) + '.x';
+  eq([C.keyProblem('sb_publishable_x'), C.keyProblem('sb_secret_x'), C.keyProblem(jwt('service_role')), C.keyProblem(jwt('anon')), C.keyProblem('abc')], ['', 'secret', 'secret', '', 'bad']);
+});
+test('У js/config.js немає секретного ключа', () => { const k = APP_CONFIG.supabaseKey; if (k) eq(C.keyProblem(k), ''); });
+
+const bad = results.filter(r => r[1]);
+sum.textContent = bad.length ? `Не пройшло: ${bad.length} з ${results.length}` : `Усі ${results.length} тестів пройшли`; sum.className = bad.length ? 'bad' : 'ok';
+out.innerHTML = results.map(r => `<li class="${r[1] ? 'bad' : 'ok'}"></li>`).join(''); results.forEach((r, i) => { out.children[i].textContent = r[0] + (r[1] ? ': ' + r[1] : ''); });
+</script></body></html>

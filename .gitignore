@@ -1,0 +1,6 @@
+.env
+.env.*
+.claude/
+*.local
+Thumbs.db
+.DS_Store
