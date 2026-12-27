@@ -48,9 +48,9 @@ export async function run() {
     await click('[data-to=wordform]'.replace('wordform', 'words')); check('слова: 10', $('.stage p').textContent.startsWith('10 слів'));
     await click('[data-to=wordform]'); await form('word', { word: 'Vorschlag', translation: 'пропозиція' }); check('без артикля не приймає', $('.error').textContent.includes('артиклем'));
     await form('word', { word: 'der Vorschlag', translation: '<b>пропозиція</b>' }); check('слово додано', h1() === 'Нові слова' && Object.keys(data().custom).length === 1);
-    await click('[data-to=bulk]'); await form('bulk', { list: 'das Ziel; мета; B1\nbeeindrucken; вражати; B2\nHaus; дім' }); check('список: 2 з 3', $('h2').textContent === 'Розпізнано 2 з 3', $('h2').textContent); await click('[data-act=savebulk]');
+    await click('[data-to=bulk]'); await form('bulk', { list: 'das Rathaus; ратуша; B1\nbeeindrucken; вражати; B2\nHaus; дім' }); check('список: 2 з 3', $('h2').textContent === 'Розпізнано 2 з 3', $('h2').textContent); await click('[data-act=savebulk]');
     await click('[data-mode=quiz]'); check('власні слова перші в черзі', h1() === 'der Vorschlag', h1()); check('HTML екрановано', !$('.ans b')); t = await session(true); check('квіз: 10 + 1', t.length === 11 && t.every(x => x === 'quiz'), t); await click('[data-to=words]'); check('слова на сьогодні все', $('.stage p').textContent.startsWith('На сьогодні все'));
-    await click('[data-to=wordlist]'); $('[data-search]').value = 'Ziel'; $('[data-search]').dispatchEvent(new Event('input', { bubbles: true })); check('пошук слів', $$('details').length === 1);
+    await click('[data-to=wordlist]'); $('[data-search]').value = 'Rathaus'; $('[data-search]').dispatchEvent(new Event('input', { bubbles: true })); check('пошук слів', $$('details').length === 1);
     window.confirm = () => true; await click('details [data-act=delete]'); check('видалення', Object.values(data().custom).filter(c => c.deleted).length === 1);
 
     await nav('today'); await nav('verbs'); check('усі картки в списку', $$('details').length === 53, $$('details').length); await click('[data-to=verbform]');

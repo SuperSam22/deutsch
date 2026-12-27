@@ -35,10 +35,10 @@ VERBS.forEach(v => test(`Дієслово ${v.verb} ${v.prep}`, () => {
   eq(v.answer, `${v.prep} ${C.articleForm(v.hint.split(' ')[0], v.gender, v.case)}`, 'артикль');
   ok(C.checkGap(v, v.answer)); ok(!C.checkGap(v, v.prep + ' xx'));
 }));
-test('100 слів: по 10 на рівень у кожній темі, усе заповнено', () => {
-  eq(WORDS.length, 100);
-  Object.keys(WORD_TOPICS).forEach(t => ['B1', 'B2'].forEach(l => eq(WORDS.filter(w => w.topic === t && w.level === l).length, 10, t + l)));
-  eq(new Set(WORDS.map(w => w.word)).size, 100); eq(new Set(WORDS.map(w => w.translation)).size, 100);
+test('323 слова: 223 зі словника, решта по 10 на рівень у темі, усе заповнено', () => {
+  eq(WORDS.length, 323); eq(WORDS.filter(w => w.topic === 'slovnyk').length, 223);
+  Object.keys(WORD_TOPICS).filter(t => t !== 'slovnyk').forEach(t => ['B1', 'B2'].forEach(l => eq(WORDS.filter(w => w.topic === t && w.level === l).length, 10, t + l)));
+  eq(new Set(WORDS.map(w => w.word)).size, 323); eq(new Set(WORDS.map(w => w.translation)).size, 323);
   WORDS.forEach(w => { eq(C.cleanWord(w, WORD_TOPICS).error, '', w.word); ok(w.example.de && w.example.uk, w.word); if (w.plural) ok(w.plural.startsWith('die '), w.word); });
 });
 
@@ -86,6 +86,7 @@ test('Варіанти слова: 4 різні, та сама частина м
 });
 
 // ---------- власні слова, файли, ключі ----------
+test('Частина мови', () => eq(['tun', 'leidtun', 'nähen', 'inzwischen', 'klug', 'der Baum'].map(C.partOfSpeech), ['verb', 'verb', 'verb', 'other', 'other', 'noun']));
 test('Список слів: формати, помилки, дублікати', () => {
   const r = C.parseWordList('die Erfahrung; досвід; B1\nder Vorschlag; пропозиція; b1\n\nbeeindrucken\tвражати\nVorschlag; x\nder vorschlag; y\ndas Ziel; мета; C1\nleer', WORDS);
   eq(r.map(x => !x.error), [false, true, true, false, false, false, false]); eq(r[1].value.level, 'B1');

@@ -140,7 +140,7 @@
   }
   function partOfSpeech(word) {
     if (/^(der|die|das)\s/i.test(word)) return 'noun';
-    if (/^sich\s/i.test(word) || /(en|ern|eln)$/.test(word)) return 'verb';
+    if (/^sich\s/i.test(word) || (/(en|ern|eln|tun)$/.test(word) && word !== 'inzwischen')) return 'verb';
     return 'other';
   }
   // field: 'translation' (з німецької) або 'word' (німецькою)
