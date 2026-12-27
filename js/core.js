@@ -249,9 +249,19 @@
     return /^sb_publishable_/.test(key) ? '' : 'bad';
   }
 
+  // Supabase знає лише пошту, тому логін стає умовною адресою. Домен не змінювати: акаунти перестануть відкриватися.
+  const LOGIN_DOMAIN = '@supersam22.github.io';
+  function loginToEmail(login, isNew) {
+    const s = String(login || '').trim().toLowerCase();
+    if (!isNew && s.includes('@')) return { email: s };   // акаунт, створений раніше поштою
+    if (!/^[a-z0-9]([a-z0-9]|[._-](?=[a-z0-9])){2,29}$/.test(s)) return { error: 'Логін: від 3 до 30 латинських літер або цифр. Усередині можна . _ -' };
+    return { email: s + LOGIN_DOMAIN };
+  }
+  const loginName = email => { const s = String(email || ''); return s.endsWith(LOGIN_DOMAIN) ? s.slice(0, -LOGIN_DOMAIN.length) : s; };
+
   window.Core = {
     INTERVALS, LEARNED_BOX, DEFAULTS, PREPS, CASES, CONTRACTIONS, dayStr, addDays, answer, verbPlan, wordPlan, filterWords, stats,
     normalize, expand, isContraction, checkGap, articleForm, explainCase, explainGap, shuffle, prepOptions, wordOptions,
-    partOfSpeech, cleanVerb, cleanWord, cleanCustom, cleanProgress, cleanSettings, parseWordList, isNewer, keyProblem
+    partOfSpeech, cleanVerb, cleanWord, cleanCustom, cleanProgress, cleanSettings, parseWordList, isNewer, keyProblem, loginToEmail, loginName
   };
 })();

@@ -8,7 +8,7 @@
   const $ = (s, r = root) => r.querySelector(s), $$ = (s, r = root) => [...r.querySelectorAll(s)];
 
   let user = null, view = 'loading', arg = null, session = null, syncStatus = 'pending', recovery = false;
-  let pending = null;      // пошта й пароль між реєстрацією та підтвердженням, лише в пам'яті
+  let pending = null;      // уведений логін, щоб не зникав між екранами входу
   let authError = '', statKind = 'verb', search = '', preview = null, toastTimer = null, lastPlanDay = '';
 
   // ---------- малюнки ----------
@@ -89,7 +89,7 @@
   // ---------- екрани входу ----------
   const authScreen = (kase, picture, title, body) =>
     `<div class="stage ${kase}">${pic(picture)}<h1 tabindex="-1">${title}</h1></div><div class="sheet">${body}</div>`;
-  const mailField = v => field('Електронна пошта', 'email', v || '', 'type="email" autocomplete="email" required');
+  const loginField = v => field('Логін', 'login', v || '', 'type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required');
   const passField = (label, mode) => field(label, 'password', '', `type="password" autocomplete="${mode}" minlength="${mode === 'new-password' ? 8 : 1}" required`);
 
   const SCREENS = {
@@ -102,24 +102,21 @@
       <p class="gap">Кроки описано в README.md, розділ «Налаштування Supabase».</p>`),
 
     signup: () => authScreen('dat', 'mit', 'Вивчіть, який прийменник іде з дієсловом', `
-      <form data-form="signup">${mailField(pending && pending.email)}${passField('Пароль', 'new-password')}<p class="muted small" style="margin-top:6px">Щонайменше 8 символів</p>${errorBox(authError)}
+      <form data-form="signup">${loginField(pending && pending.login)}${passField('Пароль', 'new-password')}<p class="muted small" style="margin-top:6px">Щонайменше 8 символів. Збережіть пароль: відновити його листом не можна.</p>${errorBox(authError)}
       <button class="btn gap">Створити акаунт</button></form><button class="btn link" data-act="go" data-to="login">Уже маю акаунт</button>`),
 
     login: () => authScreen('akk', 'auf', 'З поверненням', `
-      <form data-form="login">${mailField(pending && pending.email)}${passField('Пароль', 'current-password')}
+      <form data-form="login">${loginField(pending && pending.login)}${passField('Пароль', 'current-password')}
       <button type="button" class="btn link left" data-act="go" data-to="forgot">Забули пароль?</button>${errorBox(authError)}
       <button class="btn">Увійти</button></form><button class="btn link" data-act="go" data-to="signup">Створити акаунт</button>`),
 
-    confirm: () => authScreen('', 'aus', 'Перевірте пошту', `
-      <p class="lead">Ми надіслали посилання на <b>${esc(pending && pending.email)}</b>. Відкрийте його, щоб підтвердити акаунт.</p><p class="muted gap">Листа немає? Подивіться в папці «Спам».</p>${errorBox(authError)}
-      <button class="btn push" data-act="confirmed">Пошту підтверджено</button><button class="btn link" data-act="resend">Надіслати ще раз</button>`),
-
-    forgot: () => authScreen('', 'zu', 'Новий пароль', `
-      <form data-form="forgot"><p>Надішлемо посилання, за яким можна задати новий пароль.</p>${mailField(pending && pending.email)}${errorBox(authError)}
-      <button class="btn gap">Надіслати посилання</button></form><button class="btn link" data-act="go" data-to="login">Назад до входу</button>`),
+    forgot: () => authScreen('', 'zu', 'Забули пароль?', `
+      <p class="lead">Новий пароль може задати лише власник тренажера.</p><p class="gap">Напишіть людині, яка дала вам посилання, і назвіть свій логін. Прогрес збережеться.</p>
+      <button class="btn push" data-act="go" data-to="login">Назад до входу</button>`),
 
     newpass: () => authScreen('dat', 'in', 'Задайте новий пароль', `
-      <form data-form="newpass">${passField('Новий пароль', 'new-password')}<p class="muted small" style="margin-top:6px">Щонайменше 8 символів</p>${errorBox(authError)}<button class="btn gap">Зберегти пароль</button></form>`),
+      <form data-form="newpass"><input type="text" autocomplete="username" value="${esc(user && C.loginName(user.email))}" hidden>${passField('Новий пароль', 'new-password')}<p class="muted small" style="margin-top:6px">Щонайменше 8 символів</p>${errorBox(authError)}<button class="btn gap">Зберегти пароль</button></form>
+      ${recovery ? '' : '<button class="btn link" data-act="go" data-to="profile">Скасувати</button>'}`),
 
     // ---------- головні ----------
     today() {
@@ -173,14 +170,14 @@
 
     profile() {
       const s = settings();
-      return `<div class="stage"><h1 tabindex="-1" style="margin-top:14px">Профіль</h1><p style="margin-top:6px">${esc(user.email)}</p><p class="small gap" id="sync" role="status">${statusText()}</p></div>
+      return `<div class="stage"><h1 tabindex="-1" style="margin-top:14px">Профіль</h1><p style="margin-top:6px">${esc(C.loginName(user.email))}</p><p class="small gap" id="sync" role="status">${statusText()}</p></div>
         <div class="sheet hasnav"><ul class="rows">
         <li><label for="npd" style="margin:0;font-size:16px;font-weight:400">Нових дієслів на день</label><input id="npd" class="num" type="number" inputmode="numeric" min="0" max="100" data-set="newPerDay" value="${s.newPerDay}"></li>
         <li><label for="wpd" style="margin:0;font-size:16px;font-weight:400">Слів у квізі на день</label><input id="wpd" class="num" type="number" inputmode="numeric" min="0" max="100" data-set="wordsPerDay" value="${s.wordsPerDay}"></li></ul>
         ${select('Тема', 'theme', s.theme, [['system', 'Як у системі'], ['light', 'Світла'], ['dark', 'Темна']]).replace('<select', '<select data-set="theme"')}
         <h2>Прогрес у файлі</h2><div class="two"><button class="btn quiet" data-act="export">Зберегти</button><button class="btn quiet" data-act="import">Відновити</button></div><input type="file" id="file" accept=".json,application/json" hidden>
         <p class="muted small gap">Записи з файлу замінять поточні. Те, чого у файлі немає, залишиться.</p>
-        <button class="btn quiet push" data-act="syncnow">Синхронізувати зараз</button><button class="btn link" data-act="signout">Вийти</button></div>${nav('profile')}`;
+        <button class="btn quiet push" data-act="syncnow">Синхронізувати зараз</button><button class="btn quiet gap" data-act="go" data-to="newpass">Змінити пароль</button><button class="btn link" data-act="signout">Вийти</button></div>${nav('profile')}`;
     },
 
     // ---------- форми ----------
@@ -353,7 +350,7 @@
   }
 
   // ---------- перемикання екранів ----------
-  const PUBLIC = ['signup', 'login', 'confirm', 'forgot', 'newpass', 'setup', 'loading'];
+  const PUBLIC = ['signup', 'login', 'forgot', 'newpass', 'setup', 'loading'];
   function go(to, param = null, push = true) {
     if (!user && !PUBLIC.includes(to)) to = 'signup';   // без входу завдання закриті
     if ((to === 'train' || to === 'done') && !session) to = 'today';
@@ -425,41 +422,31 @@
       const r = await Sync.signOut();
       if (r.error) toast('Щоб вийти, потрібен інтернет.');
     },
-    async confirmed() {
-      if (!pending || !pending.password) return go('login');
-      const r = await Sync.signIn(pending.email, pending.password);
-      if (r.error) showError(r.error);
-    },
-    async resend() { const r = await Sync.resend(pending.email); if (r.error) showError(r.error); else toast('Лист надіслано ще раз'); }
   };
   function showError(m) { authError = m; const b = $('.error'); if (b) b.textContent = m; }
   function saveSettings(p) { Store.setSettings(p); if (p.theme) window.applyTheme(p.theme); Sync.schedule(); }
 
   const FORMS = {
     async signup(f) {
-      pending = { email: f.email.trim(), password: f.password };
-      const r = await Sync.signUp(pending.email, pending.password);
+      pending = { login: f.login.trim() };
+      const { email, error } = C.loginToEmail(pending.login, true);
+      if (error) return showError(error);
+      const r = await Sync.signUp(email, f.password);
       if (r.error) return showError(r.error);
-      // Supabase так відповідає, коли пошта вже зареєстрована.
-      if (!r.data.session && r.data.user && r.data.user.identities && !r.data.user.identities.length) return showError('Акаунт із цією поштою вже є. Увійдіть.');
-      if (!r.data.session) go('confirm');
+      if (!r.data.session) showError('Реєстрація не працює: у Supabase ввімкнено Confirm email, див. README.');
     },
     async login(f) {
-      pending = { email: f.email.trim(), password: f.password };
-      const r = await Sync.signIn(pending.email, pending.password);
-      if (r.code === 'email_not_confirmed') return go('confirm');
+      pending = { login: f.login.trim() };
+      const { email, error } = C.loginToEmail(pending.login);
+      if (error) return showError(error);
+      const r = await Sync.signIn(email, f.password);
       if (r.error) showError(r.error);
-    },
-    async forgot(f) {
-      pending = { email: f.email.trim() };
-      const r = await Sync.forgot(pending.email);
-      if (r.error) return showError(r.error);
-      go('login'); toast('Якщо такий акаунт є, лист уже в дорозі. Відкрийте посилання з нього.');
     },
     async newpass(f) {
       const r = await Sync.setPassword(f.password);
       if (r.error) return showError(r.error);
-      recovery = false; go('today'); toast('Пароль змінено');
+      const to = recovery ? 'today' : 'profile';
+      recovery = false; go(to); toast('Пароль змінено');
     },
     gap(f) {
       const t = session.task;

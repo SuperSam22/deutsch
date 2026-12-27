@@ -33,9 +33,9 @@ export async function run() {
   try {
     check('старт: реєстрація', h1().startsWith('Вивчіть'));
     check('завдання закриті', !$('.nav') && !$('[data-act=train]'));
-    await form('signup', { email: 'a@example.com', password: 'test-pass-1' }); check('після реєстрації: пошта', h1() === 'Перевірте пошту');
-    await click('[data-act=confirmed]'); check('без підтвердження не пускає', $('.error').textContent.includes('не підтверджено'));
-    mockSupabase.confirm('a@example.com'); await click('[data-act=confirmed]'); await sleep(200); check('після підтвердження: сьогодні 5 слів', h1() === 'Сьогодні5 слів', h1());
+    await form('signup', { login: 'Ім’я', password: 'test-pass-1' }); check('кирилиця в логіні: пояснення', $('.error').textContent.includes('латинськ'), $('.error').textContent);
+    await form('signup', { login: 'x@example.com', password: 'test-pass-1' }); check('пошта замість логіна: пояснення', $('.error').textContent.includes('латинськ')); check('на сервер нічого не пішло', !mockSupabase.load().users.length);
+    await form('signup', { login: 'Oksana', password: 'test-pass-1' }); await sleep(200); check('після реєстрації одразу сьогодні 5 слів', h1() === 'Сьогодні5 слів', h1());
 
     await click('[data-mode=cards]'); let t = await session(true); check('картки: 5 + 1 повтор помилки', t.length === 6 && t.every(x => x === 'card'), t); check('підсумок 4 з 5', $('.lead').textContent.startsWith('4 з 5'), $('.lead').textContent);
     await click('[data-to=today]'); check('помилка в списку', $('[data-mode=mistakes]').textContent.includes('1')); check('порцію зроблено', h1().includes('все готово'));
@@ -67,9 +67,17 @@ export async function run() {
     const dump = JSON.parse(JSON.stringify(Store.exportData())); const id = Object.keys(dump.progress)[1]; dump.progress[id].box = 4; dump.progress.bad = { box: 99 };
     const r = Store.importData(dump, WORD_TOPICS); check('імпорт', data().progress[id].box === 4 && r.skipped === 1); let threw = false; try { Store.importData({ x: 1 }); } catch (e) { threw = true; } check('чужий файл відхилено', threw);
     await Sync.sync(); await click('[data-act=signout]'); await sleep(100); check('вихід: екран входу', h1() === 'З поверненням'); check('локальну копію стерто', !data());
-    await form('login', { email: 'a@example.com', password: 'wrong-pass' }); check('хибний пароль', $('.error').textContent.includes('Неправильна'));
-    await form('login', { email: 'a@example.com', password: 'test-pass-1' }); await sleep(400); check('новий вхід: прогрес повернувся', data().progress[id].box === 4 && data().settings.newPerDay === 7);
+    await click('[data-to=forgot]'); check('забутий пароль: пояснення', h1() === 'Забули пароль?'); await click('[data-to=login]');
+    await click('[data-to=signup]'); await form('signup', { login: 'oksana', password: 'test-pass-9' }); check('зайнятий логін', $('.error').textContent.includes('зайнятий')); await click('[data-to=login]');
+    await form('login', { login: 'oksana', password: 'wrong-pass' }); check('хибний пароль', $('.error').textContent.includes('Неправильний логін'));
+    await form('login', { login: ' OKSANA ', password: 'test-pass-1' }); await sleep(400); check('новий вхід: прогрес повернувся', data().progress[id].box === 4 && data().settings.newPerDay === 7);
+    await nav('profile'); check('у профілі логін', $('.stage p').textContent === 'oksana', $('.stage p').textContent); await click('[data-to=newpass]'); await click('[data-to=profile]'); await click('[data-to=newpass]'); await form('newpass', { password: 'test-pass-3' });
+    check('зміна пароля з профілю', h1() === 'Профіль' && mockSupabase.load().users[0].password === 'test-pass-3', h1());
     mockSupabase.recover(); await sleep(50); check('відновлення пароля', h1() === 'Задайте новий пароль'); await form('newpass', { password: 'test-pass-2' }); check('пароль змінено', h1().startsWith('Сьогодні'));
+    // акаунт, створений раніше поштою
+    const s2 = mockSupabase.load(); s2.users.push({ id: 'user-2', email: 'old@example.com', password: 'test-pass-1' }); mockSupabase.save(s2);
+    await Sync.sync(); await nav('profile'); await click('[data-act=signout]'); await sleep(100); await form('login', { login: 'Old@example.com', password: 'test-pass-1' }); await sleep(300); await nav('profile'); check('вхід старою поштою', $('.stage p').textContent === 'old@example.com');
+    await click('[data-act=signout]'); await sleep(100); mockSupabase.confirmEmail = true; await click('[data-to=signup]'); await form('signup', { login: 'taras', password: 'test-pass-1' }); check('Confirm email увімкнено: пояснення', $('.error').textContent.includes('Confirm email')); mockSupabase.confirmEmail = false;
   } catch (e) { check('збій', false, e.stack); }
   const bad = log.filter(l => l.startsWith('FAIL')); return `${log.length - bad.length} з ${log.length}\n${bad.join('\n')}`;
 }

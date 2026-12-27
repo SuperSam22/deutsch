@@ -7,17 +7,17 @@
   let hooks = { onUser() {}, onSignedOut() {}, onRecovery() {}, onStatus() {}, onData() {} };
 
   const MESSAGES = {
-    invalid_credentials: 'Неправильна пошта або пароль.',
-    email_not_confirmed: 'Пошту ще не підтверджено. Відкрийте посилання з листа.',
-    user_already_exists: 'Акаунт із цією поштою вже є. Увійдіть.',
-    email_exists: 'Акаунт із цією поштою вже є. Увійдіть.',
+    invalid_credentials: 'Неправильний логін або пароль.',
+    email_not_confirmed: 'Вхід заблоковано: у Supabase ввімкнено Confirm email, див. README.',
+    user_already_exists: 'Такий логін уже зайнятий. Виберіть інший або увійдіть.',
+    email_exists: 'Такий логін уже зайнятий. Виберіть інший або увійдіть.',
     weak_password: 'Пароль занадто простий. Візьміть довший.',
     same_password: 'Новий пароль має відрізнятися від старого.',
-    email_address_invalid: 'Перевірте адресу пошти.',
-    validation_failed: 'Перевірте адресу пошти.',
-    email_address_not_authorized: 'Supabase не надсилає листів на цю адресу. Потрібно налаштувати SMTP, див. README.',
+    email_address_invalid: 'Перевірте логін.',
+    validation_failed: 'Перевірте логін.',
+    email_address_not_authorized: 'Реєстрація не працює: у Supabase ввімкнено Confirm email, див. README.',
     signup_disabled: 'Реєстрацію закрито.',
-    over_email_send_rate_limit: 'Забагато листів за короткий час. Спробуйте за годину.',
+    over_email_send_rate_limit: 'Реєстрація не працює: у Supabase ввімкнено Confirm email, див. README.',
     over_request_rate_limit: 'Забагато спроб. Зачекайте кілька хвилин.',
     otp_expired: 'Посилання застаріло. Надішліть нове.'
   };
@@ -27,8 +27,6 @@
     if (isNetwork(e)) return 'Немає зв’язку із сервером. Перевірте інтернет і спробуйте ще раз.';
     return 'Сталася помилка: ' + ((e && e.message) || 'невідома');
   }
-  // На сайті лист повертає на цю ж сторінку, з диска – на Site URL із налаштувань Supabase.
-  const returnUrl = () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : undefined);
   const hasSavedSession = () => !!localStorage.getItem(AUTH_KEY);
 
   async function run(promise) {
@@ -161,10 +159,8 @@
     },
     // Офлайн-старт: користувач відомий із минулого входу.
     resume(id) { userId = id; },
-    signUp: (email, password) => run(client.auth.signUp({ email, password, options: { emailRedirectTo: returnUrl() } })),
+    signUp: (email, password) => run(client.auth.signUp({ email, password })),
     signIn: (email, password) => run(client.auth.signInWithPassword({ email, password })),
-    resend: email => run(client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: returnUrl() } })),
-    forgot: email => run(client.auth.resetPasswordForEmail(email, { redirectTo: returnUrl() })),
     setPassword: password => run(client.auth.updateUser({ password })),
     signOut: () => run(client.auth.signOut({ scope: 'local' }).then(r => ({ data: true, error: r.error }))),
     sync, schedule

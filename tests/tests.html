@@ -103,6 +103,14 @@ test('Секретний ключ розпізнається', () => {
   const jwt = role => 'eyJ0.' + btoa(JSON.stringify({ role })) + '.x';
   eq([C.keyProblem('sb_publishable_x'), C.keyProblem('sb_secret_x'), C.keyProblem(jwt('service_role')), C.keyProblem(jwt('anon')), C.keyProblem('abc')], ['', 'secret', 'secret', '', 'bad']);
 });
+test('Логін стає умовною адресою і назад', () => {
+  const e = C.loginToEmail(' Oksana.22 ', true).email;
+  eq([C.loginName(e), C.loginToEmail('oksana.22').email === e, C.loginName('a@example.com'), C.loginToEmail('A@example.com').email], ['oksana.22', true, 'a@example.com', 'a@example.com']);
+});
+test('Хибний логін відхиляється', () => {
+  eq(['ab', 'Оксана', 'a b c', 'x..y', '.abc', 'abc-', 'a@example.com', 'a'.repeat(31), ''].filter(l => !C.loginToEmail(l, true).error), []);
+  eq(C.loginToEmail('a'.repeat(30), true).error, undefined);
+});
 test('У js/config.js немає секретного ключа', () => { const k = APP_CONFIG.supabaseKey; if (k) eq(C.keyProblem(k), ''); });
 
 const bad = results.filter(r => r[1]);

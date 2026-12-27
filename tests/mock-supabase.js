@@ -23,20 +23,18 @@ window.mockSupabase = (function () {
       async signUp({ email, password }) {
         if (mock.offline) return net();
         const s = load();
-        if (s.users.some(u => u.email === email)) return { data: { user: { identities: [] }, session: null } };
-        s.users.push({ id: 'user-' + (s.users.length + 1), email, password, confirmed: false }); save(s);
-        return { data: { user: { identities: [{}] }, session: null } };
+        if (s.users.some(u => u.email === email)) return fail('user_already_exists');
+        const u = { id: 'user-' + (s.users.length + 1), email, password }; s.users.push(u); save(s);
+        if (mock.confirmEmail) return { data: { user: u, session: null } };
+        login(u); return { data: { user: u, session } };
       },
       async signInWithPassword({ email, password }) {
         if (mock.offline) return net();
         const u = load().users.find(x => x.email === email && x.password === password);
         if (!u) return fail('invalid_credentials');
-        if (!u.confirmed) return fail('email_not_confirmed');
         login(u); return { data: { session } };
       },
       async signOut() { if (mock.offline) return net(); session = null; localStorage.removeItem(AUTH); emit('SIGNED_OUT', null); return { error: null }; },
-      async resend() { return { data: {} }; },
-      async resetPasswordForEmail() { return { data: {} }; },
       async updateUser({ password }) { const s = load(); s.users.find(u => u.id === session.user.id).password = password; save(s); return { data: {} }; }
     };
     // Поводиться як schema.sql: свої рядки (RLS) і «новіший виграє» (тригер).
@@ -56,6 +54,5 @@ window.mockSupabase = (function () {
     mock.recover = () => emit('PASSWORD_RECOVERY', session);
     return { auth, from };
   }
-  mock.confirm = email => { const s = load(); s.users.find(u => u.email === email).confirmed = true; save(s); };
   return mock;
 })();
